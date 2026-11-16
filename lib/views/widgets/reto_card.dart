@@ -6,12 +6,17 @@ import '../../../utils/fecha_es.dart';
 import 'rumbo_card.dart';
 import 'rumbo_chips.dart';
 import '../../../core/utils/comision.dart';
+import 'reto_logo_panel.dart';
 
 /// Tarjeta de reto compartida por landing, panel y explorar.
 ///
-/// Muestra: área, título, empresa, habilidades, duración, precio y fecha.
-/// El pie (duración / precio / fecha) se empuja abajo con un `Spacer` para
-/// que, en una fila de tarjetas de la misma altura, quede alineado.
+/// Muestra: área, título, empresa, habilidades, [panel del logo], duración,
+/// precio y fecha.
+///
+/// `mostrarLogo: false` (por defecto) deja el pie empujado abajo con un
+/// `Spacer`: es el aspecto de "Retos recomendados" del Panel, que no lleva
+/// logo. `mostrarLogo: true` (Explorar retos) sustituye ese espacio por el
+/// panel del logo y la tarjeta mide lo que mide su contenido.
 class RetoCard extends StatelessWidget {
 
   const RetoCard({
@@ -19,6 +24,7 @@ class RetoCard extends StatelessWidget {
     required this.reto,
     this.afinidadLabel,
     this.onTap,
+    this.mostrarLogo = false,
   });
   final Reto reto;
 
@@ -26,6 +32,9 @@ class RetoCard extends StatelessWidget {
   final String? afinidadLabel;
 
   final VoidCallback? onTap;
+
+  /// Explorar retos lo activa; el Panel y la landing lo dejan en false.
+  final bool mostrarLogo;
 
   @override
   Widget build(BuildContext context) {
@@ -40,17 +49,22 @@ class RetoCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              // spaceBetween alinea la insignia a la derecha sin Spacer: si el
+              // área es muy larga, el chip cede en vez de desbordar.
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                CategoryChip(label: reto.areaNombre),
-                const Spacer(),
-                if (cerrado)
+                // Flexible: el chip cede si el área es muy larga.
+                Flexible(child: CategoryChip(label: reto.areaNombre)),
+                if (cerrado) ...[
+                  const SizedBox(width: 8),
                   const StatusChip(
                     label: 'Cerrado',
                     icon: Icons.lock_clock,
                     background: AppColors.dangerBg,
                     foreground: AppColors.error,
-                  )
-                else if (afinidadLabel != null)
+                  ),
+                ] else if (afinidadLabel != null) ...[
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -69,6 +83,7 @@ class RetoCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                ],
               ],
             ),
             const SizedBox(height: 12),
@@ -101,8 +116,16 @@ class RetoCard extends StatelessWidget {
                 ],
               ),
             ],
-            // Empuja el pie hacia abajo cuando la fila es más alta.
-            const Spacer(),
+            if (mostrarLogo) ...[
+              // El espacio que antes era blanco ahora es el panel del logo.
+              const SizedBox(height: 16),
+              RetoLogoPanel(
+                retoId: reto.id,
+                empresaNombre: reto.empresaNombre,
+              ),
+            ] else
+              // Empuja el pie hacia abajo cuando la fila es más alta.
+              const Spacer(),
             const SizedBox(height: 16),
             const Divider(color: AppColors.line, height: 1),
             const SizedBox(height: 12),
@@ -118,15 +141,19 @@ class RetoCard extends StatelessWidget {
                     color: AppColors.navy900,
                   ),
                 ),
-                const Spacer(),
+                // La fecha cede menos que el hueco libre: así "Hasta 30 nov"
+                // no se corta en tarjetas estrechas.
+                const Spacer(flex: 1),
                 BudgetBadge(netoFormateado(reto.presupuestoUsd)),
                 const SizedBox(width: 8),
                 const Icon(Icons.event, size: 16, color: AppColors.inkMuted),
                 const SizedBox(width: 6),
                 Flexible(
+                  flex: 3,
                   child: Text(
-                    'Postula hasta ${FechaEs.formatoCorto(reto.fechaLimite)}',
+                    'Hasta ${FechaEs.formatoCorto(reto.fechaLimite)}',
                     overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
                     style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.navy900,
@@ -148,9 +175,15 @@ class RetoCard extends StatelessWidget {
 /// la más alta) y el pie quede alineado, sin bloques blancos.
 class RetosGrid extends StatelessWidget {
 
-  const RetosGrid({super.key, required this.retos, required this.onTap});
+  const RetosGrid({
+    super.key,
+    required this.retos,
+    required this.onTap,
+    this.mostrarLogo = false,
+  });
   final List<Reto> retos;
   final ValueChanged<Reto> onTap;
+  final bool mostrarLogo;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
@@ -171,6 +204,7 @@ class RetosGrid extends StatelessWidget {
                           ? RetoCard(
                               reto: tramo[j],
                               onTap: () => onTap(tramo[j]),
+                              mostrarLogo: mostrarLogo,
                             )
                           : const SizedBox(),
                     ),

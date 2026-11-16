@@ -20,76 +20,36 @@ import '../../views/auth/login_screen.dart';
 import '../../views/screens/home/home_screen.dart';
 import '../../views/screens/profile/profile_screen.dart';
 import '../../views/screens/scanner/scan_result_screen.dart';
+import '../../views/perfil/completar_perfil_screen.dart';
 import '../../views/student/student_shell_screen.dart';
 
 /// Nombres de rutas para navegación type-safe.
 ///
-/// Las rutas existentes se conservan; se agregan las pantallas nuevas del
-/// rediseño RUMBO sin renombrar ninguna.
-abstract class AppRoutes {
-  // Rutas existentes (no se cambian)
-  static const String splash = '/';
-  static const String onboarding = '/onboarding';
-  static const String login = '/login';
-  static const String register = '/register';
-  static const String home = '/home';
-  static const String scanner = '/scanner';
-  static const String scanResult = '/scan-result';
-  static const String profile = '/profile';
-
-  // Pantallas del rediseño RUMBO
-  static const String landing = '/landing';
-  static const String panel = '/panel';
-  static const String retos = '/retos';
-  static const String curriculum = '/curriculum';
-  static const String revisiones = '/revisiones';
-
-  // Pantallas de empresa
-  static const String empresa = '/empresa';
-  static const String empresaRetos = '/empresa/retos';
-  static const String empresaRetoNuevo = '/empresa/retos/nuevo';
-  static const String empresaEscanear = '/empresa/escanear';
-  static const String empresaPerfil = '/empresa/perfil';
-
-  // Rutas PÚBLICAS (sin sesión y sin barra de navegación)
-  static const String cvPublico = '/cv';
-  static const String verificarLogro = '/verificar';
-
-  // Escáner de QR del currículum (estudiante)
-  static const String escanearQr = '/escanear';
-}
-
-/// Rol de la sesión actual, cacheado para el `redirect` del router.
-///
-/// Se actualiza al iniciar sesión (y se limpia al cerrar). Con esto, si una
-/// cuenta de empresa intenta entrar a las rutas de estudiante (/panel, /retos,
-/// /curriculum), el router la manda directo a /empresa.
-String? rolCacheado;
+/// Viven en `rutas.dart` (sin go_router) para que `decidir_destino.dart` y las
+/// pruebas puedan usarlas sin arrastrar el router. Aquí se reexportan para no
+/// cambiar los imports existentes.
+export 'rutas.dart' show AppRoutes;
+import 'decidir_destino.dart';
+import 'rutas.dart';
+import 'router_contexto.dart';
 
 /// Configuración de GoRouter.
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.landing,
   debugLogDiagnostics: false,
+  // El router se crea UNA sola vez; este listenable lo vuelve a evaluar el
+  // `redirect` cuando cambian la sesión o el perfil.
+  refreshListenable: routerRefresh,
   redirect: (context, state) {
-    final ubicacion = state.uri.toString();
-
-    // Rutas públicas: el currículum con QR y la verificación de logros se
-    // abren SIN sesión y fuera de cualquier layout con barra. Quien escanea
-    // con la cámara del teléfono NO debe ser enviado al login.
-    if (ubicacion.startsWith('${AppRoutes.cvPublico}/') ||
-        ubicacion.startsWith('${AppRoutes.verificarLogro}/') ||
-        ubicacion == AppRoutes.cvPublico ||
-        ubicacion == AppRoutes.verificarLogro) {
-      return null;
-    }
-
-    if (rolCacheado == 'empresa' &&
-        (ubicacion == '/panel' ||
-            ubicacion.startsWith('/retos') ||
-            ubicacion.startsWith('/curriculum'))) {
-      return '/empresa';
-    }
-    return null;
+    return decidirDestino(
+      ubicacion: state.uri.toString(),
+      haySesion: routerContexto.haySesion || haySesionSincrona(),
+      rol: routerContexto.rol,
+      perfilCargando: routerContexto.perfilCargando,
+      verificado: routerContexto.verificado,
+      carnetRegistrado: routerContexto.carnetRegistrado,
+      onboardingCompletado: routerContexto.onboardingCompletado,
+    );
   },
   routes: [
     // La landing es la página inicial de la app (antes era el splash).
@@ -203,6 +163,12 @@ final GoRouter appRouter = GoRouter(
         final scannedData = state.extra;
         return ScanResultScreen(scannedData: scannedData);
       },
+    ),
+    // "Completa tu perfil": tras el carnet y antes del panel. Fuera de los
+    // layouts con barra (el estudiante aún no está dentro de la app).
+    GoRoute(
+      path: AppRoutes.completarPerfil,
+      builder: (context, state) => const CompletarPerfilScreen(),
     ),
     GoRoute(
       path: AppRoutes.profile,

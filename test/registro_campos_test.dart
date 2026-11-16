@@ -6,12 +6,13 @@ import 'package:unimet_app/models/student_profile.dart';
 import 'package:unimet_app/views/auth/widgets/tipo_cuenta_selector.dart';
 
 void main() {
-  test('La landing es la ruta de apertura y el onboarding ya no existe', () {
+  test('La landing es la ruta de apertura y el onboarding es /completar-perfil',
+      () {
     expect(AppRoutes.landing, '/landing');
     final rutas = appRouter.configuration.routes.whereType<GoRoute>();
     expect(rutas.any((r) => r.path == AppRoutes.landing), isTrue);
-    expect(rutas.any((r) => r.path == AppRoutes.onboarding), isFalse,
-        reason: 'La pantalla de bienvenida ya no debe existir.');
+    expect(rutas.any((r) => r.path == AppRoutes.completarPerfil), isTrue,
+        reason: 'La página "Completa tu perfil" debe existir.');
   });
 
   test('El perfil mapea rol, tipo de cuenta y fecha de nacimiento', () {

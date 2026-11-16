@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:unimet_app/config/router/app_router.dart';
+import 'helpers/router_test_helper.dart';
 import 'package:unimet_app/controllers/providers.dart';
 import 'package:unimet_app/main.dart';
 import 'package:unimet_app/models/reto_empresa.dart';
@@ -59,6 +60,8 @@ Future<void> bombear(WidgetTester tester) async {
 }
 
 void main() {
+  // El `redirect` del router necesita saber que hay una sesión de estudiante.
+  setUp(simularEstudianteCompleto);
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
 

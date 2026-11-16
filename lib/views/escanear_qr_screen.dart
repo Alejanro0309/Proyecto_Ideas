@@ -2,83 +2,166 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../core/realtime/realtime_sync.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/qr_rumbo.dart';
+import '../../../controllers/providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Escáner de QR del currículum. Misma pantalla para la empresa
 /// (`/empresa/escanear`) y para el estudiante (`/escanear`).
 ///
-/// Reglas:
-/// - Valida SIEMPRE el contenido antes de actuar (un QR puede traer
-///   cualquier cosa). Si no es de RUMBO, avisa y sigue escaneando.
-/// - Lee UNA sola vez: al detectar, detiene el escáner y lo reanuda al volver.
-/// - Libera el controlador en dispose(): la cámara no queda prendida.
-/// - Nunca abre el enlace en el navegador: navega dentro de la app.
-class EscanearQrScreen extends StatefulWidget {
+/// Reglas que evitan los cuelgues:
+/// - La cámara se abre UNA sola vez, por llamada, con timeout de 10 s y con un
+///   tope de 3 reintentos. El widget `MobileScanner` lleva `autoStart: false`
+///   para que no abra la cámara por su cuenta además de la nuestra.
+/// - Ningún callback de error reabre la cámara: los reintentos los pide siempre
+///   el usuario o el retorno a primer plano.
+/// - Al conceder el permiso, Android saca la app de `resumed`; al volver se
+///   reintenta solo una vez y la cámara arranca sin refrescar.
+/// - La cámara se suelta al salir de la pantalla y al pasar a segundo plano.
+class EscanearQrScreen extends ConsumerStatefulWidget {
   const EscanearQrScreen({super.key});
 
   @override
-  State<EscanearQrScreen> createState() => _EscanearQrScreenState();
+  ConsumerState<EscanearQrScreen> createState() => _EscanearQrScreenState();
 }
 
-class _EscanearQrScreenState extends State<EscanearQrScreen> {
-  MobileScannerController? _controller;
-  bool _cargando = true;
-  bool _resuelto = false;
+/// Máximo de veces que se intenta abrir la cámara sin que el usuario toque
+/// "Reintentar".
+const int kMaxReintentosCamara = 3;
 
-  /// `null` = sin mensaje. Otro valor = texto a mostrar.
+/// Límite de espera para abrir la cámara.
+const Duration kTimeoutCamara = Duration(seconds: 10);
+
+enum _EstadoCamara {
+  iniciando,
+  listo,
+  permisoDenegado,
+  sinCamara,
+  tiempoAgotado,
+  error,
+}
+
+class _EscanearQrScreenState extends ConsumerState<EscanearQrScreen>
+    with WidgetsBindingObserver {
+  MobileScannerController? _controller;
+
+  _EstadoCamara _estado = _EstadoCamara.iniciando;
+  bool _procesando = false;
+
+  /// Aviso breve (por ejemplo "Este QR no es de RUMBO").
   String? _mensaje;
 
-  /// Código de error de la cámara (permiso denegado, sin cámara, etc.).
-  String? _errorCamara;
+  int _reintentos = 0;
+  Timer? _mensajeTimer;
+
+  /// Referencia guardada para poder quitar la pausa del Realtime en dispose
+  /// (no se puede usar `ref` después de desechar el widget).
+  RealtimeController? _realtime;
 
   @override
   void initState() {
     super.initState();
-    _iniciarCamara();
-  }
-
-  Future<void> _iniciarCamara() async {
-    try {
-      final controller = MobileScannerController(
-        formats: const [BarcodeFormat.qrCode],
-        detectionSpeed: DetectionSpeed.noDuplicates,
-      );
-      if (!mounted) return;
-      setState(() {
-        _controller = controller;
-        _cargando = true;
-      });
-      // Timeout: si la cámara no responde, se ofrece pegar el enlace en vez de
-      // dejar la pantalla colgada en el spinner.
-      await controller.start().timeout(const Duration(seconds: 3));
-      if (!mounted) return;
-      setState(() => _cargando = false);
-    } catch (e) {
-      // Sin cámara, sin permiso o sin plataforma (tests): se ofrece pegar el
-      // enlace. La pantalla nunca queda en blanco.
-      debugPrint('[escanear-qr] cámara no disponible: $e');
-      if (!mounted) return;
-      setState(() {
-        _cargando = false;
-        _errorCamara = 'No pudimos abrir la cámara. Revisa el permiso.';
-      });
-    }
+    WidgetsBinding.instance.addObserver(this);
+    _realtime = ref.read(realtimeControllerProvider.notifier);
+    // Un solo controlador, creado una sola vez.
+    _controller = MobileScannerController(
+      autoStart: false, // el widget NO arranca solo
+      formats: const [BarcodeFormat.qrCode],
+      detectionSpeed: DetectionSpeed.noDuplicates,
+      detectionTimeoutMs: 200,
+      returnImage: false,
+    );
+    _arrancarCamara();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _mensajeTimer?.cancel();
+    _mensajeTimer = null;
     // La cámara no debe quedar prendida al salir.
-    _controller?.dispose();
+    final controller = _controller;
+    _controller = null;
+    unawaited(controller?.stop());
+    unawaited(controller?.dispose());
+    _realtime?.reanudar();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final controller = _controller;
+    if (controller == null) return;
+
+    if (state == AppLifecycleState.resumed) {
+      // Volvió del diálogo de permiso o de ajustes: UN solo reintento.
+      if ((_estado == _EstadoCamara.permisoDenegado ||
+              _estado == _EstadoCamara.tiempoAgotado ||
+              _estado == _EstadoCamara.error ||
+              _estado == _EstadoCamara.sinCamara) &&
+          _reintentos < kMaxReintentosCamara) {
+        _reintentos++;
+        _arrancarCamara();
+      }
+      return;
+    }
+
+    // Segundo plano: suelta la cámara. Con `inactive` NO se toca, porque el
+    // diálogo de permiso de Android pasa por ahí y pararía el arranque.
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      unawaited(controller.stop());
+    }
+  }
+
+  _EstadoCamara _estadoDeError(MobileScannerErrorCode? code) => switch (code) {
+        MobileScannerErrorCode.permissionDenied => _EstadoCamara.permisoDenegado,
+        MobileScannerErrorCode.unsupported => _EstadoCamara.sinCamara,
+        _ => _EstadoCamara.error,
+      };
+
+  /// Abre la cámara. Nunca se llama desde build() ni desde un callback de error.
+  Future<void> _arrancarCamara() async {
+    final controller = _controller;
+    if (controller == null || _procesando) return;
+
+    _procesando = true;
+    setState(() => _estado = _EstadoCamara.iniciando);
+    _realtime?.pausar();
+
+    try {
+      await controller.start().timeout(kTimeoutCamara);
+      if (!mounted) return;
+      // El arranque puede "terminar" y a la vez dejar un error en el
+      // controlador (por ejemplo, sin cámara real): se refleja en el estado.
+      final err = controller.value.error;
+      if (err != null) {
+        setState(() => _estado = _estadoDeError(err.errorCode));
+        return;
+      }
+      setState(() => _estado = _EstadoCamara.listo);
+    } on TimeoutException {
+      debugPrint('[escanear-qr] la cámara no respondió en ${kTimeoutCamara.inSeconds} s');
+      if (!mounted) return;
+      await controller.stop().catchError((_) {});
+      setState(() => _estado = _EstadoCamara.tiempoAgotado);
+    } catch (e) {
+      debugPrint('[escanear-qr] no se pudo abrir la cámara: $e');
+      if (!mounted) return;
+      final code = e is MobileScannerException ? e.errorCode : null;
+      setState(() => _estado = _estadoDeError(code));
+    } finally {
+      _procesando = false;
+    }
+  }
+
   void _alDetectar(BarcodeCapture capture) {
-    if (_resuelto) return;
+    if (_procesando) return;
     final raw = capture.barcodes.firstOrNull?.rawValue;
     if (raw == null || raw.isEmpty) return;
     _manejar(raw);
@@ -88,31 +171,32 @@ class _EscanearQrScreenState extends State<EscanearQrScreen> {
     // 1) ¿Es un enlace de currículum de RUMBO?
     final token = QrRumbo.tokenDeCurriculo(raw);
     if (token != null) {
-      _resuelto = true;
+      _procesando = true;
       await _controller?.stop();
       if (!mounted) return;
       await context.push('/cv/$token');
       // Volvió: reanudar para seguir escaneando.
-      await _controller?.start();
-      if (mounted) setState(() => _resuelto = false);
+      await _controller?.start().catchError((_) {});
+      _procesando = false;
       return;
     }
 
     // 2) ¿Es un código de logro RB-...?
     final codigo = QrRumbo.codigoDeLogro(raw);
     if (codigo != null) {
-      _resuelto = true;
+      _procesando = true;
       await _controller?.stop();
       if (!mounted) return;
       await context.push('/verificar/$codigo');
-      await _controller?.start();
-      if (mounted) setState(() => _resuelto = false);
+      await _controller?.start().catchError((_) {});
+      _procesando = false;
       return;
     }
 
     // 3) No es de RUMBO: avisar y SEGUIR escaneando (no se abre nada).
     setState(() => _mensaje = 'Este QR no es de RUMBO');
-    Timer(const Duration(seconds: 2), () {
+    _mensajeTimer?.cancel();
+    _mensajeTimer = Timer(const Duration(seconds: 2), () {
       if (mounted) setState(() => _mensaje = null);
     });
   }
@@ -170,71 +254,73 @@ class _EscanearQrScreenState extends State<EscanearQrScreen> {
   }
 
   Widget _cuerpo() {
-    if (_errorCamara != null) {
-      return _MensajeCentrado(
-        icono: Icons.no_photography_outlined,
-        texto: _errorCamara!,
-      );
-    }
-    if (_cargando) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.white),
-      );
-    }
-    return Stack(
-      children: [
-        MobileScanner(
-          controller: _controller,
-          onDetect: _alDetectar,
-          errorBuilder: (context, error, child) => _MensajeCentrado(
-            icono: Icons.no_photography_outlined,
-            texto: 'No pudimos abrir la cámara. Revisa el permiso.',
-          ),
-        ),
-        // Marco visual. En web `scanWindow` no funciona: es solo decoración.
-        Center(
-          child: Container(
-            width: 260,
-            height: 260,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.orange, width: 3),
-            ),
-          ),
-        ),
-        if (_mensaje != null)
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: 24,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: AppColors.error,
-                borderRadius: BorderRadius.circular(12),
+    switch (_estado) {
+      case _EstadoCamara.iniciando:
+        return const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: AppColors.white),
+              SizedBox(height: 16),
+              Text(
+                'Activando cámara…',
+                style: TextStyle(color: AppColors.white, fontSize: 14),
               ),
-              child: Row(
-                children: [
-                  const Icon(Icons.error_outline, color: AppColors.white),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      _mensaje!,
-                      style: const TextStyle(
-                        color: AppColors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
+            ],
+          ),
+        );
+      case _EstadoCamara.listo:
+        return Stack(
+          children: [
+            MobileScanner(
+              controller: _controller,
+              onDetect: _alDetectar,
+              errorBuilder: (context, error, child) => _MensajeCentrado(
+                icono: Icons.no_photography_outlined,
+                texto: 'No pudimos abrir la cámara. Revisa el permiso.',
               ),
             ),
-          ),
-      ],
-    );
+            // Marco visual. En web `scanWindow` no funciona: es decoración.
+            Center(
+              child: Container(
+                width: 260,
+                height: 260,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.orange, width: 3),
+                ),
+              ),
+            ),
+          ],
+        );
+      case _EstadoCamara.permisoDenegado:
+        return _MensajeCentrado(
+          icono: Icons.no_photography_outlined,
+          texto: 'Necesitamos la cámara para escanear. Concede el permiso y '
+              'volveremos a intentarlo solo.',
+        );
+      case _EstadoCamara.sinCamara:
+        return const _MensajeCentrado(
+          icono: Icons.no_photography_outlined,
+          texto: 'Este dispositivo no tiene cámara disponible.',
+        );
+      case _EstadoCamara.tiempoAgotado:
+        return const _MensajeCentrado(
+          icono: Icons.timer_off_outlined,
+          texto: 'La cámara tardó demasiado en responder. Inténtalo de nuevo.',
+        );
+      case _EstadoCamara.error:
+        return const _MensajeCentrado(
+          icono: Icons.error_outline,
+          texto: 'No pudimos abrir la cámara. Revisa el permiso.',
+        );
+    }
   }
 
   Widget _panelInferior() {
+    final esError = _estado != _EstadoCamara.listo &&
+        _estado != _EstadoCamara.iniciando;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -242,12 +328,46 @@ class _EscanearQrScreenState extends State<EscanearQrScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'Apunta al QR del currículum de un estudiante',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
-          ),
-          const SizedBox(height: 12),
+          if (_estado == _EstadoCamara.listo)
+            const Text(
+              'Apunta al QR del currículum de un estudiante',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
+            ),
+          if (_mensaje != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _mensaje!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.orange,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+          if (esError) ...[
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _reintentos >= kMaxReintentosCamara
+                  ? null
+                  : () {
+                      _reintentos++;
+                      _arrancarCamara();
+                    },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.orange,
+                foregroundColor: AppColors.white,
+                minimumSize: const Size.fromHeight(48),
+              ),
+              child: Text(
+                _reintentos >= kMaxReintentosCamara
+                    ? 'Sin reintentos automáticos'
+                    : 'Activar cámara',
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: _pegarEnlace,
             icon: const Icon(Icons.content_paste_outlined, size: 18),

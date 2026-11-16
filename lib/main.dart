@@ -7,8 +7,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/theme/app_theme.dart' as rumbo;
 import 'config/router/app_router.dart';
+import 'config/router/router_contexto.dart';
 import 'config/app_constants.dart';
 import 'controllers/auth_session_sync.dart';
+import 'controllers/reto_logos_controller.dart';
 import 'views/widgets/realtime_snackbars.dart';
 
 Future<void> main() async {
@@ -95,14 +97,43 @@ Future<void> main() async {
   runApp(const ProviderScope(child: UnimetApp()));
 }
 
-class UnimetApp extends StatelessWidget {
+class UnimetApp extends ConsumerStatefulWidget {
   const UnimetApp({super.key});
 
   @override
+  ConsumerState<UnimetApp> createState() => _UnimetAppState();
+}
+
+class _UnimetAppState extends ConsumerState<UnimetApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Al volver a la pestaña o a la app, revalida los logos en segundo plano
+    // (se sigue mostrando lo que ya había hasta que llega lo nuevo).
+    if (state == AppLifecycleState.resumed) {
+      ref.read(retoLogosProvider.notifier).revalidar();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // Limpia los datos del usuario anterior al cambiar de cuenta.
-    return AuthSessionSync(
-      child: MaterialApp.router(
+    // Limpia los datos del usuario anterior al cambiar de cuenta y mantiene al
+    // día el contexto que usa el `redirect` del router.
+    return RouterContextSync(
+      child: AuthSessionSync(
+        child: MaterialApp.router(
         title: AppConstants.appName,
         debugShowCheckedModeBanner: false,
         theme: rumbo.buildRumboTheme(),
@@ -123,8 +154,9 @@ class UnimetApp extends StatelessWidget {
         locale: const Locale('es'),
         routerConfig: appRouter,
         // Avisos de Realtime (SnackBar con acción "Ver") en toda la app.
-        builder: (context, child) =>
-            RealtimeSnackbars(child: child ?? const SizedBox.shrink()),
+          builder: (context, child) =>
+              RealtimeSnackbars(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }

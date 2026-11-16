@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart' show SemanticsService;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../controllers/reto_logos_controller.dart';
 import '../../../controllers/retos_controller.dart';
 import '../../../models/reto.dart';
 import '../../../models/reto_filtros.dart';
@@ -58,6 +59,20 @@ class _ExplorarRetosScreenState extends ConsumerState<ExplorarRetosScreen> {
     final state = ref.watch(retosControllerProvider);
     final controller = ref.read(retosControllerProvider.notifier);
     final isDesktop = MediaQuery.sizeOf(context).width >= 840;
+
+    // Los logos se piden UNA vez por página de resultados (nunca por tarjeta).
+    // El caché ignora los ids ya consultados, así que "cargar más" solo pide
+    // los nuevos.
+    ref.listen<RetosState>(retosControllerProvider, (anterior, actual) {
+      final a = anterior?.retos ?? const <Reto>[];
+      if (a.length == actual.retos.length &&
+          (a.isEmpty || a.last.id == actual.retos.last.id)) {
+        return;
+      }
+      ref
+          .read(retoLogosProvider.notifier)
+          .asegurar([for (final r in actual.retos) r.id]);
+    });
 
     return Center(
       child: ConstrainedBox(
@@ -215,40 +230,33 @@ class _ExplorarRetosScreenState extends ConsumerState<ExplorarRetosScreen> {
       );
     }
 
-    // Con resultados.
+    // Con resultados. La tarjeta mide lo que mide su contenido: se acabó el
+    // `childAspectRatio` fijo que dejaba ~190 px de blanco en el medio.
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-      sliver: SliverGrid(
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 360,
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 16,
-          childAspectRatio: 0.78,
-        ),
-        delegate: SliverChildBuilderDelegate(
-          (context, index) {
-            if (index >= state.retos.length) {
-              // Indicador pequeño al final mientras carga más.
-              return state.isLoadingMore
-                  ? const Center(
-                      child: SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.orange,
-                        ),
-                      ),
-                    )
-                  : const SizedBox.shrink();
-            }
-            final Reto reto = state.retos[index];
-            return RetoCard(
-              reto: reto,
-              onTap: () => context.go('/retos/${reto.id}'),
-            );
-          },
-          childCount: state.retos.length + (state.isLoadingMore ? 1 : 0),
+      sliver: SliverToBoxAdapter(
+        child: Column(
+          children: [
+            RetosGrid(
+              retos: state.retos,
+              mostrarLogo: true,
+              onTap: (reto) => context.go('/retos/${reto.id}'),
+            ),
+            if (state.isLoadingMore)
+              const Padding(
+                padding: EdgeInsets.only(top: 16),
+                child: Center(
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.orange,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

@@ -5,9 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:unimet_app/core/theme/app_theme.dart';
 import 'package:unimet_app/config/router/app_router.dart';
+import 'helpers/router_test_helper.dart';
 
 /// Monta la app completa (router + tema) como la ve el usuario en web.
 void main() {
+  // El `redirect` del router necesita saber que hay una sesión de estudiante.
+  setUp(simularEstudianteCompleto);
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
 

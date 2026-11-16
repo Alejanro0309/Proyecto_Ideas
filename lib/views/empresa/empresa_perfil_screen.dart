@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../models/student_profile.dart';
 import '../../../repositories/retos_repository.dart';
 import '../widgets/rumbo_card.dart';
+import 'widgets/logo_perfil.dart';
 
 /// Perfil de empresa: `/empresa/perfil`.
 class EmpresaPerfilScreen extends ConsumerStatefulWidget {
@@ -65,10 +66,18 @@ class _EmpresaPerfilScreenState extends ConsumerState<EmpresaPerfilScreen> {
               child: Form(
                 key: _formKey,
                 child: RumboCard(
-                  padding: const EdgeInsets.all(24),
+                  // Sin padding: la sección del logo ocupa todo el ancho y se
+                  // recorta con las esquinas de la tarjeta.
+                  padding: EdgeInsets.zero,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const LogoPerfilSection(),
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                       const Text(
                         'Perfil de empresa',
                         style: TextStyle(
@@ -143,6 +152,9 @@ class _EmpresaPerfilScreenState extends ConsumerState<EmpresaPerfilScreen> {
                           onPressed: _guardando ? null : _guardar,
                           child:
                               Text(_guardando ? 'Guardando…' : 'Guardar cambios'),
+                        ),
+                      ),
+                          ],
                         ),
                       ),
                     ],

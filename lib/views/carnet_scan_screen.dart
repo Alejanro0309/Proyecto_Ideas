@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../config/router/app_router.dart';
+import '../config/router/router_contexto.dart';
+import '../controllers/perfil_estudiante_controller.dart';
+import '../controllers/providers.dart';
 import '../controllers/scanner_controller.dart';
 import '../models/carnet_data.dart';
 import '../utils/carnet_parser.dart';
@@ -122,8 +125,13 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(result.message)),
       );
-      // Redirigir a la pantalla principal cuando la verificación esté confirmada
-      context.go(AppRoutes.home);
+      // El carnet se guardó: se invalida el perfil y el ROUTER decide a dónde
+      // va (ahora, a "Completa tu perfil"). No navegamos a mano.
+      ref.invalidate(perfilEstudianteProvider);
+      ref.invalidate(studentProfileProvider);
+      routerRefresh.notifyListeners();
+      if (!mounted) return;
+      context.go(AppRoutes.panel);
     }
   }
 

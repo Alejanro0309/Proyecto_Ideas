@@ -10,6 +10,7 @@ import '../../../config/router/app_router.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/mis_retos_controller.dart';
 import '../../../controllers/reto_detalle_controller.dart';
+import '../../../controllers/reto_logos_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../models/mi_reto.dart';
 import '../../../models/reto_detalle.dart';
@@ -17,6 +18,7 @@ import '../../../utils/fecha_es.dart';
 import '../../widgets/rumbo_button.dart';
 import '../../widgets/rumbo_card.dart';
 import '../../widgets/rumbo_chips.dart';
+import '../../widgets/reto_logo_panel.dart';
 import '../../widgets/section_header.dart' show RumboSkeleton;
 import '../../widgets/section_header.dart' show AnimatedProgressBar;
 import '../../../core/utils/comision.dart';
@@ -32,6 +34,14 @@ class RetoDetalleScreen extends ConsumerWidget {
     final state = ref.watch(retoDetalleControllerProvider(id));
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= 900;
+
+    // El logo se pide UNA vez al abrir (el Panel no lo había cargado). El caché
+    // ignora la petición si ese reto ya se consultó.
+    ref.listen(retoDetalleControllerProvider(id), (anterior, actual) {
+      final reto = actual.reto;
+      if (reto == null || anterior?.reto?.id == reto.id) return;
+      ref.read(retoLogosProvider.notifier).asegurar([reto.id]);
+    });
 
     return SafeArea(
       child: state.isLoading
@@ -242,11 +252,6 @@ class _PanelAceptar extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'Pago',
-            style: TextStyle(fontSize: 13, color: AppColors.inkMuted),
-          ),
-          const SizedBox(height: 6),
           BudgetBadge(
             netoFormateado(reto.presupuestoUsd),
             etiqueta: 'Pago para ti',
@@ -969,11 +974,25 @@ class _CabeceraReto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final movil = MediaQuery.sizeOf(context).width < 600;
     return RumboCard(
       padding: const EdgeInsets.all(24),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Recuadro blanco con el logo: reserva su espacio desde el principio
+          // para que la pantalla no "salte" cuando llegue la imagen.
+          RetoLogoAvatar(
+            retoId: reto.id,
+            empresaNombre: reto.empresaNombre,
+            lado: movil ? 64 : 96,
+            radio: 16,
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
           CategoryChip(label: reto.areaNombre),
           const SizedBox(height: 12),
           Semantics(
@@ -1018,6 +1037,9 @@ class _CabeceraReto extends StatelessWidget {
               ],
             ),
           ],
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -1131,13 +1153,27 @@ class _SeccionEmpresaContacto extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            reto.empresaNombre,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: AppColors.navy900,
-            ),
+          Row(
+            children: [
+              RetoLogoAvatar(
+                retoId: reto.id,
+                empresaNombre: reto.empresaNombre,
+                lado: 48,
+                radio: 12,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  reto.empresaNombre,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navy900,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           if (sinSesion)

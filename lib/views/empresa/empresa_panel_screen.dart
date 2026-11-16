@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../config/router/app_router.dart';
 import '../../../controllers/empresa_retos_controller.dart';
 import '../../../controllers/providers.dart';
+import '../../../controllers/logo_empresa_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../models/reto_empresa.dart';
 import '../../../models/student_profile.dart';
@@ -371,10 +372,15 @@ class _AvisoPerfil extends ConsumerWidget {
     final perfil = ref.watch(studentProfileProvider).valueOrNull;
     if (perfil == null) return const SizedBox.shrink();
 
+    final logo = ref.watch(logoEmpresaProvider);
     final faltan = <String>[];
     if ((perfil.tipoEmpresa ?? '').trim().isEmpty) faltan.add('tipo de empresa');
     if ((perfil.telefono ?? '').trim().isEmpty) faltan.add('teléfono');
+    if (!logo.tieneLogo) faltan.add('logo');
     if (faltan.isEmpty) return const SizedBox.shrink();
+    final lista = faltan.length == 1
+        ? faltan.first
+        : '${faltan.sublist(0, faltan.length - 1).join(', ')} y ${faltan.last}';
 
     return RumboCard(
       onTap: () => context.go(AppRoutes.empresaPerfil),
@@ -387,15 +393,27 @@ class _AvisoPerfil extends ConsumerWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Completa el perfil de tu empresa: falta '
-              '${faltan.join(' y ')}. Los estudiantes confían más en perfiles '
-              'completos.',
+              'Completa el perfil de tu empresa: falta $lista. Los estudiantes '
+              'confían más en perfiles completos.',
               style: const TextStyle(
                 fontSize: 13,
                 color: AppColors.amberText,
               ),
             ),
           ),
+          if (!logo.tieneLogo) ...[
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: () => context.go(AppRoutes.empresaPerfil),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.orange,
+                foregroundColor: AppColors.white,
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+              child: const Text('Subir logo', style: TextStyle(fontSize: 12)),
+            ),
+          ],
         ],
       ),
     );

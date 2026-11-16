@@ -72,10 +72,10 @@ void main() {
     expect(find.text('Nombre de la empresa'), findsNothing);
   });
 
-  test('La ruta /register existe y el onboarding ya no', () {
+  test('La ruta /register existe y el onboarding es /completar-perfil', () {
     final rutas = appRouter.configuration.routes.whereType<GoRoute>();
     expect(rutas.any((r) => r.path == AppRoutes.register), isTrue);
-    expect(rutas.any((r) => r.path == AppRoutes.onboarding), isFalse);
+    expect(rutas.any((r) => r.path == AppRoutes.completarPerfil), isTrue);
   });
 }
 

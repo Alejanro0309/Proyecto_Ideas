@@ -8,6 +8,7 @@ import '../models/rumbo_repository.dart';
 import '../controllers/cv_publico_controller.dart';
 import '../controllers/mi_curriculo_controller.dart';
 import '../repositories/curriculo_repository.dart';
+import '../repositories/perfil_repository.dart';
 import '../repositories/retos_repository.dart';
 import '../services/auth_service.dart';
 import '../services/scanner_service.dart';
@@ -32,6 +33,10 @@ final curriculoRepositoryProvider = Provider<CurriculoRepository>(
 
 final retosRepositoryProvider = Provider<RetosRepository>(
   (ref) => RetosRepository(ref.watch(supabaseClientProvider)),
+);
+
+final perfilRepositoryProvider = Provider<PerfilRepository>(
+  (ref) => PerfilRepository(ref.watch(supabaseClientProvider)),
 );
 
 /// Catálogo de áreas para los formularios de empresa.

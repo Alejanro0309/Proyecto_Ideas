@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
-import '../config/router/app_router.dart';
+import '../config/router/router_contexto.dart';
 import '../services/auth_service.dart';
 import 'providers.dart';
 
@@ -131,7 +131,7 @@ class AuthController extends StateNotifier<AuthFormState> {
   Future<void> signOut() async {
     await _authService.signOut();
     state = const AuthFormState();
-    rolCacheado = null;
+    routerContexto.actualizar(limpiarRol: true, haySesion: false);
   }
 
   Future<void> resetPassword(String email) async {

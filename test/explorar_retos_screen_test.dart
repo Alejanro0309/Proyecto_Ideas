@@ -32,9 +32,8 @@ void main() {
 
     // Antes de FechaEs esto lanzaba LocaleDataException aquí.
     expect(tester.takeException(), isNull);
-    expect(
-        find.text('Postula hasta'), findsNothing); // es "Postula hasta 13 nov"
-    expect(find.textContaining('Postula hasta'), findsOneWidget);
+    expect(find.text('Hasta'), findsNothing); // es "Hasta 13 nov"
+    expect(find.textContaining('Hasta'), findsOneWidget);
   });
 
   testWidgets('RetoCard cerrado desactiva el toque', (tester) async {

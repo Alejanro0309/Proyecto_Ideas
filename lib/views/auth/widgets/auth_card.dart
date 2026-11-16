@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../config/app_constants.dart';
 import '../../../config/router/app_router.dart';
+import '../../../config/router/router_contexto.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/providers.dart';
 import '../../../core/theme/app_colors.dart';
@@ -111,23 +112,13 @@ class _AuthCardState extends ConsumerState<AuthCard> {
     final state = ref.read(authControllerProvider);
 
     if (state.status == AuthStatus.success) {
-      // Redirección por rol: la empresa va a su panel, el admin a revisiones
-      // y el estudiante al panel (o al escáner si aún no verifica el carnet).
+      // El router decide a dónde va (panel, escáner u onboarding según el
+      // carnet y el perfil). Solo le adelantamos el rol, que acaba de leerse.
       final rol = await _rolActual(ref);
-      // Cacheado para el `redirect` del router (ver app_router.dart).
-      rolCacheado = rol;
-
+      routerContexto.haySesion = true;
+      routerContexto.rol = rol;
       if (!mounted) return;
-      switch (rol) {
-        case 'empresa':
-          context.go(AppRoutes.empresa);
-        case 'admin':
-          context.go(AppRoutes.revisiones);
-        default:
-          final puedeEntrar = await CarnetGate.puedeEntrarSinCarnet(ref);
-          if (!mounted) return;
-          context.go(puedeEntrar ? AppRoutes.panel : AppRoutes.scanner);
-      }
+      context.go(AppRoutes.panel);
     } else if (state.status == AuthStatus.error) {
       SemanticsService.announce(
         translateAuthError(state.errorMessage),

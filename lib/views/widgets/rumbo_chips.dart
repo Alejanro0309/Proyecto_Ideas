@@ -17,6 +17,10 @@ class CategoryChip extends StatelessWidget {
       ),
       child: Text(
         label.toUpperCase(),
+        // Las áreas largas ("FINANZAS Y ADMINISTRACIÓN") no deben reventar la
+        // fila de la tarjeta: se acortan con puntos suspensivos.
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,

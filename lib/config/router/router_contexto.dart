@@ -1,0 +1,118 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../controllers/perfil_estudiante_controller.dart';
+import '../../controllers/providers.dart';
+
+/// Notifica al `redirect` del router cuando cambia la sesión o el perfil.
+///
+/// `appRouter` se crea UNA sola vez y se actualiza con este listenable; nunca
+/// se recrea.
+final ChangeNotifier routerRefresh = ChangeNotifier();
+
+/// Datos que el `redirect` del router necesita de forma síncrona.
+///
+/// Los actualiza [RouterContextSync] (widget raíz). Se cachean aquí porque el
+/// `redirect` de go_router es síncrono: no puede `await` el perfil.
+class RouterContexto {
+  bool haySesion = false;
+
+  /// 'estudiante' | 'empresa' | 'admin' (null si aún no se sabe).
+  String? rol;
+
+  /// true mientras no hay datos del perfil (para no redirigir a medias).
+  bool perfilCargando = true;
+
+  bool verificado = false;
+  bool carnetRegistrado = false;
+  bool onboardingCompletado = false;
+
+  void actualizar({
+    bool? haySesion,
+    String? rol,
+    bool limpiarRol = false,
+    bool? perfilCargando,
+    bool? verificado,
+    bool? carnetRegistrado,
+    bool? onboardingCompletado,
+  }) {
+    this.haySesion = haySesion ?? this.haySesion;
+    rol = limpiarRol ? null : (rol ?? this.rol);
+    this.perfilCargando = perfilCargando ?? this.perfilCargando;
+    this.verificado = verificado ?? this.verificado;
+    this.carnetRegistrado = carnetRegistrado ?? this.carnetRegistrado;
+    this.onboardingCompletado =
+        onboardingCompletado ?? this.onboardingCompletado;
+  }
+}
+
+final routerContexto = RouterContexto();
+
+/// Mantiene [routerContexto] al día y avisa al router.
+///
+/// Escucha el stream de autenticación y los dos proveedores de perfil. La
+/// notificación se hace en un post-frame callback para no avisar durante el
+/// build (que terminaría en redirecciones en cascada).
+class RouterContextSync extends ConsumerWidget {
+  const RouterContextSync({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+    final perfilViejo = ref.watch(studentProfileProvider);
+    final perfilNuevo = ref.watch(perfilEstudianteProvider);
+
+    // Sesión: se lee también de forma síncrona para que el `redirect` no se
+    // quede atrás justo después del login.
+    final haySesion = user != null || haySesionSincrona();
+
+    final viejo = perfilViejo.valueOrNull;
+    final rol = viejo?.rol ?? viejo?.tipoCuenta;
+
+    // "Cargando" solo cuenta cuando aún no hay datos: una recarga con datos
+    // viejos no debe bloquear la navegación.
+    final cargando = (perfilViejo.isLoading && viejo == null) ||
+        (perfilNuevo.isLoading && perfilNuevo.valueOrNull == null) ||
+        perfilViejo.hasError;
+
+    final nuevo = perfilNuevo.valueOrNull;
+
+    if (haySesion != routerContexto.haySesion ||
+        rol != routerContexto.rol ||
+        cargando != routerContexto.perfilCargando ||
+        (viejo?.isCarnetVerified ?? false) != routerContexto.verificado ||
+        (viejo?.cedula != null) != routerContexto.carnetRegistrado ||
+        (nuevo?.onboardingCompletado ?? false) !=
+            routerContexto.onboardingCompletado) {
+      routerContexto.actualizar(
+        haySesion: haySesion,
+        rol: rol,
+        limpiarRol: rol == null,
+        perfilCargando: cargando,
+        verificado: viejo?.isCarnetVerified ?? false,
+        carnetRegistrado: viejo?.cedula != null,
+        onboardingCompletado: nuevo?.onboardingCompletado ?? false,
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        routerRefresh.notifyListeners();
+      });
+    }
+
+    return child;
+  }
+
+}
+
+/// `currentUser` está disponible en cuanto `Supabase.initialize` termina, así
+/// que el `redirect` puede saber si hay sesión sin esperar al stream.
+bool haySesionSincrona() {
+  try {
+    return Supabase.instance.client.auth.currentUser != null;
+  } catch (_) {
+    return false;
+  }
+}

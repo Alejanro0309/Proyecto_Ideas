@@ -25,6 +25,11 @@ const Duration kDebounceRealtime = Duration(milliseconds: 500);
 /// Sondeo de respaldo si Realtime falla o se cae.
 const Duration kSondeoRealtime = Duration(seconds: 45);
 
+/// Máximo de reintentos de reconexión. Al llegar, se detiene y se deja el
+/// sondeo de datos (que no toca los canales). Sin esto, un canal que error
+/// reentraba en su propio reintento y colapsaba el hilo de UI.
+const int kMaxReintentosRealtime = 3;
+
 /// Tipo de cambio reportado por Postgres.
 enum RealtimeTipo { insert, update, delete }
 
@@ -65,7 +70,11 @@ class RealtimeEstado {
 /// - Se abre al iniciar sesión y se cierra al cerrarla (o al cambiar de
 ///   cuenta), así nunca se muestran datos del usuario anterior.
 /// - Agrupa los eventos con un debounce de 500 ms.
-/// - Si Realtime falla, recarga con un sondeo de 45 s y reintenta.
+/// - Si Realtime falla, recarga con un sondeo de 45 s y reintenta los canales
+///   con TOPE (`kMaxReintentosRealtime`). Los reintentos los hace SOLO el
+///   temporizador, nunca el callback de error: un callback que reabre sus
+///   propios canales produce recursión infinita (Stack Overflow en el isolate
+///   de UI y "la app no responde").
 class RealtimeController extends StateNotifier<RealtimeEstado> {
   RealtimeController(this._ref) : super(const RealtimeEstado());
 
@@ -79,11 +88,19 @@ class RealtimeController extends StateNotifier<RealtimeEstado> {
 
   final List<RealtimeChannel> _canales = [];
   final List<RealtimeEvento> _pendientes = [];
+
+  /// Temporizadores separados: que uno se cure a sí mismo fue la causa del
+  /// bucle anterior.
   Timer? _debounce;
-  Timer? _reintento;
+  Timer? _vigilia;
+  Timer? _sondeo;
+  Timer? _reintentos;
+
   String? _userId;
   bool _enVivo = false;
   bool _sondeando = false;
+  bool _pausado = false;
+  int _reintentosSeguidos = 0;
 
   // ─── Ciclo de vida ──────────────────────────────────────────────────────
 
@@ -100,8 +117,12 @@ class RealtimeController extends StateNotifier<RealtimeEstado> {
     _userId = null;
     _debounce?.cancel();
     _debounce = null;
-    _reintento?.cancel();
-    _reintento = null;
+    _vigilia?.cancel();
+    _vigilia = null;
+    _sondeo?.cancel();
+    _sondeo = null;
+    _reintentos?.cancel();
+    _reintentos = null;
     for (final canal in _canales) {
       unawaited(Supabase.instance.client.removeChannel(canal));
     }
@@ -109,8 +130,17 @@ class RealtimeController extends StateNotifier<RealtimeEstado> {
     _pendientes.clear();
     _enVivo = false;
     _sondeando = false;
+    _pausado = false;
+    _reintentosSeguidos = 0;
     state = const RealtimeEstado();
   }
+
+  /// Mientras el escáner de QR está abierto no hacen falta avisos ni recargas:
+  /// se descartan los eventos (al volver, la app recarga igual).
+  void pausar() => _pausado = true;
+
+  /// Vuelve a escuchar eventos.
+  void reanudar() => _pausado = false;
 
   // ─── Canales ────────────────────────────────────────────────────────────
 
@@ -136,9 +166,9 @@ class RealtimeController extends StateNotifier<RealtimeEstado> {
 
   /// Si en 45 s no se ha confirmado la conexión, se pasa al sondeo.
   void _programarVigilia() {
-    _reintento?.cancel();
-    _reintento = Timer(kSondeoRealtime, () {
-      if (!_enVivo) _activarSondeo();
+    _vigilia?.cancel();
+    _vigilia = Timer(kSondeoRealtime, () {
+      if (!_enVivo && !_sondeando) _activarSondeo();
     });
   }
 
@@ -146,46 +176,63 @@ class RealtimeController extends StateNotifier<RealtimeEstado> {
     if (status == RealtimeSubscribeStatus.subscribed) {
       _enVivo = true;
       _sondeando = false;
-      _reintento?.cancel();
-      _reintento = null;
+      _reintentosSeguidos = 0;
+      _vigilia?.cancel();
+      _vigilia = null;
+      _reintentos?.cancel();
+      _reintentos = null;
       state = const RealtimeEstado(enVivo: true);
       return;
     }
     debugPrint('[realtime] estado=$status error=$error');
+    // NUNCA reabrir canales desde aquí: el callback de error no debe reentrar
+    // en su propio reintento.
     _activarSondeo();
   }
 
-  /// Realtime no responde: sondeo de respaldo + reintento de los canales.
+  /// Realtime no responde: sondeo de datos + reintentos CON TOPE.
   void _activarSondeo() {
-    if (!_sondeando) {
-      _enVivo = false;
-      _sondeando = true;
-      state = const RealtimeEstado(sondeando: true);
-      _reintento?.cancel();
-      _reintento = Timer.periodic(kSondeoRealtime, (_) {
-        _emitirPendientes(); // sondeo: recarga los datos de siempre
-        _reintentarCanales(); // y reintenta Realtime
-      });
-      return;
-    }
-    _reintentarCanales();
+    if (_sondeando) return; // no reentrar
+    _enVivo = false;
+    _sondeando = true;
+    _vigilia?.cancel();
+    _vigilia = null;
+    state = const RealtimeEstado(sondeando: true);
+
+    _sondeo?.cancel();
+    _sondeo = Timer.periodic(kSondeoRealtime, (_) => _emitirPendientes());
+
+    _reintentos?.cancel();
+    _reintentos = Timer.periodic(kSondeoRealtime, (_) => _reintentarCanales());
   }
 
+  /// Solo lo llama el temporizador: nunca un callback de error, y con tope.
   void _reintentarCanales() {
+    if (_enVivo || _pausado) return;
+    if (_reintentosSeguidos >= kMaxReintentosRealtime) {
+      // Se acabó el intento: se queda el sondeo de datos, sin tocar canales.
+      _reintentos?.cancel();
+      _reintentos = null;
+      return;
+    }
     final userId = _userId;
     if (userId == null) return;
-    if (_enVivo && _canales.isNotEmpty) return;
+
+    _reintentosSeguidos++;
+    debugPrint('[realtime] reintento $_reintentosSeguidos/'
+        '$kMaxReintentosRealtime de canales');
     for (final c in _canales) {
       unawaited(Supabase.instance.client.removeChannel(c));
     }
     _canales.clear();
     _abrirCanales(userId);
+    _programarVigilia();
   }
 
   // ─── Eventos ────────────────────────────────────────────────────────────
 
   void _alCambiar(PostgresChangePayload payload) {
-    if (_userId == null) return; // Ya se cerró la cuenta: se ignora.
+    if (_userId == null || _pausado) return; // Cuenta cerrada o pausado.
     final registro = payload.newRecord ?? const <String, dynamic>{};
     final anterior = payload.oldRecord ?? const <String, dynamic>{};
     final retoId = (registro['reto_id'] ?? anterior['reto_id']) as String?;
@@ -210,7 +257,7 @@ class RealtimeController extends StateNotifier<RealtimeEstado> {
 
   /// Saca todo lo acumulado de una vez (actualización silenciosa).
   void _emitirPendientes() {
-    if (_pendientes.isEmpty) return;
+    if (_pendientes.isEmpty || _pausado) return;
     final eventos = List<RealtimeEvento>.from(_pendientes);
     _pendientes.clear();
     for (final e in eventos) {
@@ -218,10 +265,9 @@ class RealtimeController extends StateNotifier<RealtimeEstado> {
     }
   }
 
-  /// Llamado cuando el usuario vuelve a la pestaña o recupera internet:
-  /// emite una señal para que las pantallas recarguen en silencio.
+  /// Llamado cuando el usuario vuelve a la pestaña o recupera internet.
   void refrescarAhora() {
-    if (_userId == null) return;
+    if (_userId == null || _pausado) return;
     _eventosController.add(const RealtimeEvento(
       tabla: 'retos',
       tipo: RealtimeTipo.update,
