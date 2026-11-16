@@ -129,7 +129,7 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
       // va (ahora, a "Completa tu perfil"). No navegamos a mano.
       ref.invalidate(perfilEstudianteProvider);
       ref.invalidate(studentProfileProvider);
-      routerRefresh.notifyListeners();
+      routerRefresh.ping();
       if (!mounted) return;
       context.go(AppRoutes.panel);
     }

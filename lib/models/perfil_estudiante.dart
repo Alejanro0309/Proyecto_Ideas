@@ -27,6 +27,11 @@ enum Disponibilidad {
 /// La opción "Otra" se agrega siempre al final y usa `id = -1` (centinela):
 /// el servidor la valida por su nombre, no por un id.
 class Carrera extends Equatable {
+
+  factory Carrera.fromJson(Map<String, dynamic> json) => Carrera(
+        id: (json['id'] as num?)?.toInt() ?? -1,
+        nombre: (json['nombre'] ?? '') as String,
+      );
   const Carrera({required this.id, required this.nombre});
 
   static const Carrera otra = Carrera(id: -1, nombre: 'Otra');
@@ -36,27 +41,22 @@ class Carrera extends Equatable {
 
   bool get esOtra => id == otra.id;
 
-  factory Carrera.fromJson(Map<String, dynamic> json) => Carrera(
-        id: (json['id'] as num?)?.toInt() ?? -1,
-        nombre: (json['nombre'] ?? '') as String,
-      );
-
   @override
   List<Object?> get props => [id, nombre];
 }
 
 /// Habilidad del catálogo, con el `id` numérico que pide `guardar_onboarding`.
 class HabilidadPerfil extends Equatable {
-  const HabilidadPerfil({required this.id, required this.nombre});
-
-  final int id;
-  final String nombre;
 
   factory HabilidadPerfil.fromJson(Map<String, dynamic> json) =>
       HabilidadPerfil(
         id: (json['id'] as num?)?.toInt() ?? -1,
         nombre: (json['nombre'] ?? '') as String,
       );
+  const HabilidadPerfil({required this.id, required this.nombre});
+
+  final int id;
+  final String nombre;
 
   @override
   List<Object?> get props => [id, nombre];
@@ -67,6 +67,35 @@ class HabilidadPerfil extends Equatable {
 /// Todos los campos opcionales toleran null y claves ausentes: el JSON del
 /// servidor puede no incluirlos.
 class PerfilEstudiante extends Equatable {
+
+  factory PerfilEstudiante.fromJson(Map<String, dynamic> json) {
+    final habilidadesCrudas = json['habilidades'];
+    return PerfilEstudiante(
+      correo: (json['correo'] ?? '') as String,
+      nombre: (json['nombre'] as String?)?.trim(),
+      universidad:
+          (json['universidad'] as String?) ?? 'Universidad Metropolitana',
+      telefono: _texto(json['telefono']),
+      carrera: _texto(json['carrera']),
+      trimestre: _entero(json['trimestre']),
+      ciudad: _texto(json['ciudad']),
+      disponibilidad: _texto(json['disponibilidad']),
+      bio: _texto(json['bio']),
+      linkedinUrl: _texto(json['linkedin_url']),
+      portafolioUrl: _texto(json['portafolio_url']),
+      fechaNacimiento: _fecha(json['fecha_nacimiento']),
+      edad: _entero(json['edad']),
+      carnetRegistrado: json['carnet_registrado'] == true,
+      verificado: json['verificado'] == true,
+      onboardingCompletado: json['onboarding_completado'] == true,
+      progreso: _entero(json['progreso']) ?? 0,
+      habilidades: [
+        if (habilidadesCrudas is List)
+          for (final h in habilidadesCrudas)
+            HabilidadPerfil.fromJson(Map<String, dynamic>.from(h as Map)),
+      ],
+    );
+  }
   const PerfilEstudiante({
     required this.correo,
     this.nombre,
@@ -119,35 +148,6 @@ class PerfilEstudiante extends Equatable {
   final int progreso;
 
   final List<HabilidadPerfil> habilidades;
-
-  factory PerfilEstudiante.fromJson(Map<String, dynamic> json) {
-    final habilidadesCrudas = json['habilidades'];
-    return PerfilEstudiante(
-      correo: (json['correo'] ?? '') as String,
-      nombre: (json['nombre'] as String?)?.trim(),
-      universidad:
-          (json['universidad'] as String?) ?? 'Universidad Metropolitana',
-      telefono: _texto(json['telefono']),
-      carrera: _texto(json['carrera']),
-      trimestre: _entero(json['trimestre']),
-      ciudad: _texto(json['ciudad']),
-      disponibilidad: _texto(json['disponibilidad']),
-      bio: _texto(json['bio']),
-      linkedinUrl: _texto(json['linkedin_url']),
-      portafolioUrl: _texto(json['portafolio_url']),
-      fechaNacimiento: _fecha(json['fecha_nacimiento']),
-      edad: _entero(json['edad']),
-      carnetRegistrado: json['carnet_registrado'] == true,
-      verificado: json['verificado'] == true,
-      onboardingCompletado: json['onboarding_completado'] == true,
-      progreso: _entero(json['progreso']) ?? 0,
-      habilidades: [
-        if (habilidadesCrudas is List)
-          for (final h in habilidadesCrudas)
-            HabilidadPerfil.fromJson(Map<String, dynamic>.from(h as Map)),
-      ],
-    );
-  }
 
   static String? _texto(dynamic v) {
     if (v == null) return null;

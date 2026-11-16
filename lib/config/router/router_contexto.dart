@@ -9,8 +9,13 @@ import '../../controllers/providers.dart';
 /// Notifica al `redirect` del router cuando cambia la sesión o el perfil.
 ///
 /// `appRouter` se crea UNA sola vez y se actualiza con este listenable; nunca
-/// se recrea.
-final ChangeNotifier routerRefresh = ChangeNotifier();
+/// se recrea. Se usa `ping()` en lugar de `notifyListeners()` para no tocar un
+/// miembro protegido desde fuera.
+class RouterRefresh extends ChangeNotifier {
+  void ping() => notifyListeners();
+}
+
+final RouterRefresh routerRefresh = RouterRefresh();
 
 /// Datos que el `redirect` del router necesita de forma síncrona.
 ///
@@ -75,7 +80,12 @@ class RouterContextSync extends ConsumerWidget {
 
     // "Cargando" solo cuenta cuando aún no hay datos: una recarga con datos
     // viejos no debe bloquear la navegación.
-    final cargando = (perfilViejo.isLoading && viejo == null) ||
+    // Si hay sesión (síncrona o por stream) pero el provider del usuario
+    // todavía no conoce el usuario, el perfil NO está resuelto: no redirigir.
+    // Sin esto, justo después del login el router mandaba al escáner porque
+    // `currentUserProvider` aún era null.
+    final cargando = (haySesion && user == null) ||
+        (perfilViejo.isLoading && viejo == null) ||
         (perfilNuevo.isLoading && perfilNuevo.valueOrNull == null) ||
         perfilViejo.hasError;
 
@@ -98,7 +108,7 @@ class RouterContextSync extends ConsumerWidget {
         onboardingCompletado: nuevo?.onboardingCompletado ?? false,
       );
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        routerRefresh.notifyListeners();
+        routerRefresh.ping();
       });
     }
 

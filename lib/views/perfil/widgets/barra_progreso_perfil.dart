@@ -32,7 +32,7 @@ class BarraProgresoPerfil extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(999),
             child: TweenAnimationBuilder<double>(
-              tween: EndTween(0, v / 100),
+              tween: Tween<double>(begin: 0, end: v / 100),
               duration: animar ? duration : Duration.zero,
               curve: Curves.easeOutCubic,
               builder: (context, progreso, _) => LinearProgressIndicator(
@@ -62,9 +62,4 @@ class BarraProgresoPerfil extends StatelessWidget {
       ],
     );
   }
-}
-
-/// `Tween` que anima de un valor inicial fijo al valor final.
-class EndTween extends Tween<double> {
-  EndTween(double inicio, double fin) : super(begin: inicio, end: fin);
 }

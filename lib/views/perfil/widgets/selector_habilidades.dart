@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../models/perfil_estudiante.dart';
-import 'campo_perfil.dart';
 
 /// Selector de habilidades con búsqueda y chips, reutilizable.
 ///
@@ -47,9 +46,9 @@ class _SelectorHabilidadesState extends State<SelectorHabilidades> {
 
   List<HabilidadPerfil> _opciones(String query) {
     final q = _normalizar(query);
-    final ELEGIDAS = widget.seleccionados.map((h) => h.id).toSet();
+    final elegidas = widget.seleccionados.map((h) => h.id).toSet();
     return widget.catalogo.where((h) {
-      if (ELEGIDAS.contains(h.id)) return false;
+      if (elegidas.contains(h.id)) return false;
       return q.isEmpty || _normalizar(h.nombre).contains(q);
     }).toList();
   }

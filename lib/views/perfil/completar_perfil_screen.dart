@@ -39,7 +39,6 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
 
   /// Se crean una sola vez (nunca en build) y se liberan en dispose.
   final _telefonoFocus = FocusNode();
-  final _ciudadFocus = FocusNode();
 
   int? _trimestre;
   Carrera? _carrera;
@@ -51,16 +50,18 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
   bool _validado = false; // solo muestra errores tras el primer intento
   String? _errorServidor;
 
+  bool _precargado = false;
+
   @override
   void initState() {
     super.initState();
-    _precargar();
+    _aplicarPerfil(ref.read(perfilEstudianteProvider).valueOrNull);
   }
 
-  /// Si el servidor ya tiene datos, se precargan.
-  void _precargar() {
-    final p = ref.read(perfilEstudianteProvider).valueOrNull;
-    if (p == null) return;
+  /// Si el servidor ya tiene datos, se precargan (una sola vez).
+  void _aplicarPerfil(PerfilEstudiante? p) {
+    if (_precargado || p == null) return;
+    _precargado = true;
     _telefonoCtrl.text = p.telefono ?? '';
     _ciudadCtrl.text = p.ciudad ?? '';
     _trimestre = p.trimestre;
@@ -73,7 +74,6 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
     _telefonoCtrl.dispose();
     _ciudadCtrl.dispose();
     _telefonoFocus.dispose();
-    _ciudadFocus.dispose();
     super.dispose();
   }
 
@@ -109,6 +109,31 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
   Widget build(BuildContext context) {
     final carrerasAsync = ref.watch(carrerasProvider);
     final habilidadesAsync = ref.watch(habilidadesPerfilProvider);
+    final perfilAsync = ref.watch(perfilEstudianteProvider);
+
+    // Mientras el perfil se resuelve no se muestra el formulario: así la
+    // precarga nunca compite con el primer frame (p. ej. al hacer F5).
+    if (perfilAsync.isLoading) {
+      return const Scaffold(
+        backgroundColor: AppColors.cream,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: AppColors.orange),
+              SizedBox(height: 14),
+              Text(
+                'Cargando tu perfil...',
+                style: TextStyle(color: AppColors.inkMuted, fontSize: 14),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // Con el perfil ya resuelto, la precarga es síncrona y sin carreras.
+    if (!_precargado) _aplicarPerfil(perfilAsync.valueOrNull);
 
     return Scaffold(
       backgroundColor: AppColors.cream,
@@ -260,11 +285,8 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
                           etiqueta: 'Ciudad',
                           requerido: true,
                           error: _validado ? _errorCiudad : null,
-                          child: CajaCampoPerfil(
-                            child: CampoCiudad(
-                              controller: _ciudadCtrl,
-                              error: _validado ? _errorCiudad : null,
-                            ),
+                          child: CampoCiudad(
+                            controller: _ciudadCtrl,
                           ),
                         ),
                         const SizedBox(height: 18),
