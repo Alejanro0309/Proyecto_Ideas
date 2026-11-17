@@ -32,10 +32,6 @@ class CampoCiudad extends StatelessWidget {
       },
       onSelected: (c) => controller.text = c,
       fieldViewBuilder: (context, textCtrl, focusNode, onSubmitted) {
-        // Sincroniza el controlador externo con el del autocompletado.
-        textCtrl.addListener(() {
-          if (controller.text != textCtrl.text) controller.text = textCtrl.text;
-        });
         return CampoTextoPerfil(
           controller: textCtrl,
           focusNode: focusNode,
@@ -43,6 +39,10 @@ class CampoCiudad extends StatelessWidget {
           hint: 'Ej.: Caracas',
           error: error,
           textCapitalization: TextCapitalization.words,
+          // Sincroniza el controlador externo con el del autocompletado.
+          onChanged: (v) {
+            if (controller.text != v) controller.text = v;
+          },
           onSubmitted: (_) => onSubmitted(),
         );
       },
