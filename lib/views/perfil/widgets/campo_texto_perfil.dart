@@ -25,6 +25,9 @@ class CampoTextoPerfil extends StatelessWidget {
     this.onSubmitted,
     this.readOnly = false,
     this.onTap,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
   });
 
   final TextEditingController controller;
@@ -42,6 +45,9 @@ class CampoTextoPerfil extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final bool readOnly;
   final VoidCallback? onTap;
+  final int maxLines;
+  final int? minLines;
+  final int? maxLength;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +57,9 @@ class CampoTextoPerfil extends StatelessWidget {
       enabled: enabled,
       readOnly: readOnly,
       onTap: onTap,
+      maxLines: maxLines,
+      minLines: minLines,
+      maxLength: maxLength,
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
       textInputAction: textInputAction,

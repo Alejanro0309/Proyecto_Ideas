@@ -190,12 +190,15 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
                                 color: AppColors.navy900,
                               ),
                             ),
-                            Text(
-                              '$_completadas de 7 completadas',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.orange,
+                            Flexible(
+                              child: Text(
+                                '$_completadas de 7 completadas',
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.orange,
+                                ),
                               ),
                             ),
                           ],
@@ -503,9 +506,12 @@ class _EsqueletoCampo extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Text(
-            texto,
-            style: const TextStyle(fontSize: 14, color: AppColors.inkMuted),
+          Expanded(
+            child: Text(
+              texto,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14, color: AppColors.inkMuted),
+            ),
           ),
         ],
       ),
