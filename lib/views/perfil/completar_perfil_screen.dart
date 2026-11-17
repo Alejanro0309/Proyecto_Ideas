@@ -14,6 +14,7 @@ import '../widgets/rumbo_logo.dart';
 import 'widgets/barra_progreso_perfil.dart';
 import 'widgets/campo_carrera.dart';
 import 'widgets/campo_ciudad.dart';
+import 'widgets/campo_fecha_nacimiento.dart';
 import 'widgets/campo_perfil.dart';
 import 'widgets/campo_texto_perfil.dart';
 import 'widgets/select_perfil.dart';
@@ -24,7 +25,7 @@ const bool kOnboardingObligatorio = true;
 
 const String kUniversidadFija = 'Universidad Metropolitana';
 
-/// Página "Completa tu perfil": 6 preguntas en una sola pantalla.
+/// Página "Completa tu perfil": 7 preguntas en una sola pantalla.
 ///
 /// Se muestra después de escanear el carnet y antes de entrar al panel.
 class CompletarPerfilScreen extends ConsumerStatefulWidget {
@@ -43,6 +44,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
   final _telefonoFocus = FocusNode();
 
   int? _trimestre;
+  DateTime? _fechaNacimiento;
   Carrera? _carrera;
   Disponibilidad? _disponibilidad;
   List<HabilidadPerfil> _habilidades = [];
@@ -66,6 +68,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
     _precargado = true;
     _telefonoCtrl.text = p.telefono ?? '';
     _ciudadCtrl.text = p.ciudad ?? '';
+    _fechaNacimiento = p.fechaNacimiento;
     // El trimestre NUNCA se precarga: el onboarding empieza vacío y el
     // estudiante lo elige. Un valor guardado no cuenta como completado.
     _trimestre = null;
@@ -83,6 +86,8 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
 
   // ── Validación por campo ──────────────────────────────────────────────
   String? get _errorTelefono => PerfilValidadores.telefono(_telefonoCtrl.text);
+  String? get _errorFecha =>
+      PerfilValidadores.fechaNacimiento(_fechaNacimiento);
   String? get _errorTrimestre => PerfilValidadores.trimestre(_trimestre);
   String? get _errorCarrera => _carrera == null ? 'Elige tu carrera.' : null;
   String? get _errorCiudad => PerfilValidadores.ciudad(_ciudadCtrl.text);
@@ -92,10 +97,11 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
   String? get _errorDisponibilidad =>
       _disponibilidad == null ? 'Elige cuánto tiempo puedes dedicar.' : null;
 
-  /// Campos válidos de los 6 (para el indicador y para activar "Continuar").
+  /// Campos válidos de los 7 (para el indicador y para activar "Continuar").
   int get _completadas {
     var n = 0;
     if (_errorTelefono == null) n++;
+    if (_errorFecha == null) n++;
     if (_errorTrimestre == null) n++;
     if (_errorCarrera == null) n++;
     if (_errorCiudad == null) n++;
@@ -104,7 +110,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
     return n;
   }
 
-  bool get _todoValido => _completadas == 6;
+  bool get _todoValido => _completadas == 7;
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +191,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
                               ),
                             ),
                             Text(
-                              '$_completadas de 6 completadas',
+                              '$_completadas de 7 completadas',
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -196,7 +202,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
                         ),
                         const SizedBox(height: 8),
                         BarraProgresoPerfil(
-                          valor: (_completadas * 100 ~/ 6),
+                          valor: (_completadas * 100 ~/ 7),
                           mostrarSinPorcentaje: true,
                         ),
                         if (_errorServidor != null) ...[
@@ -226,7 +232,21 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
                         ),
                         const SizedBox(height: 18),
 
-                        // 2. Trimestre
+                        // 2. Fecha de nacimiento
+                        CampoPerfil(
+                          etiqueta: 'Fecha de nacimiento',
+                          requerido: true,
+                          ayuda: 'Debes tener entre 16 y 27 años.',
+                          error: _validado ? _errorFecha : null,
+                          child: CampoFechaNacimiento(
+                            valor: _fechaNacimiento,
+                            onChanged: (f) =>
+                                setState(() => _fechaNacimiento = f),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+
+                        // 3. Trimestre
                         CampoPerfil(
                           etiqueta: 'Trimestre',
                           requerido: true,
@@ -244,7 +264,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
                         ),
                         const SizedBox(height: 18),
 
-                        // 3. Carrera
+                        // 4. Carrera
                         CampoPerfil(
                           etiqueta: 'Carrera',
                           requerido: true,
@@ -269,7 +289,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
                         ),
                         const SizedBox(height: 18),
 
-                        // 4. Ciudad
+                        // 5. Ciudad
                         CampoPerfil(
                           etiqueta: 'Ciudad',
                           requerido: true,
@@ -280,7 +300,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
                         ),
                         const SizedBox(height: 18),
 
-                        // 5. Habilidades
+                        // 6. Habilidades
                         CampoPerfil(
                           etiqueta: 'Habilidades',
                           requerido: true,
@@ -307,7 +327,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
                         ),
                         const SizedBox(height: 18),
 
-                        // 6. Disponibilidad
+                        // 7. Disponibilidad
                         CampoPerfil(
                           etiqueta: 'Disponibilidad',
                           requerido: true,
@@ -405,6 +425,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
     try {
       await ref.read(perfilRepositoryProvider).guardarOnboarding(
             telefono: _telefonoCtrl.text.trim(),
+            fechaNacimiento: _fechaNacimiento!,
             trimestre: _trimestre!,
             carrera: _carrera!.nombre,
             ciudad: _ciudadCtrl.text.trim(),

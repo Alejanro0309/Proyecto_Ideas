@@ -10,6 +10,9 @@ class PerfilValidadores {
   static const int trimestreMin = 1;
   static const int trimestreMax = 14;
 
+  static const int edadMin = 16;
+  static const int edadMax = 27;
+
   static const int ciudadMin = 2;
   static const int ciudadMax = 60;
 
@@ -60,6 +63,71 @@ class PerfilValidadores {
     return null;
   }
 
+  /// Edad exacta en años cumplidos a [hoy].
+  ///
+  /// Si [nacimiento] es posterior a [hoy] devuelve un número negativo (fecha
+  /// futura). Se construyen fechas sin hora para que la comparación sea por
+  /// día, no por instante.
+  static int edadEn(DateTime nacimiento, DateTime hoy) {
+    final n = DateTime(nacimiento.year, nacimiento.month, nacimiento.day);
+    final h = DateTime(hoy.year, hoy.month, hoy.day);
+    if (n.isAfter(h)) return -1;
+    var edad = h.year - n.year;
+    final cumpleEsteAno =
+        h.month > n.month || (h.month == n.month && h.day >= n.day);
+    if (!cumpleEsteAno) edad--;
+    return edad;
+  }
+
+  /// ¿La fecha de nacimiento deja una edad de 16 a 27 años?
+  static bool edadValida(DateTime nacimiento, DateTime hoy) {
+    final edad = edadEn(nacimiento, hoy);
+    return edad >= edadMin && edad <= edadMax;
+  }
+
+  /// Último día permitido: hoy menos 16 años (ya cumplió 16).
+  static DateTime fechaLimiteSuperior(DateTime hoy) =>
+      _restarAnos(_hoySinHora(hoy), 16);
+
+  /// Primer día permitido: hoy menos 28 años, más 1 día (todavía no cumple 28).
+  static DateTime fechaLimiteInferior(DateTime hoy) =>
+      _restarAnos(_hoySinHora(hoy), 28).add(const Duration(days: 1));
+
+  /// Fecha inicial del calendario: hace 20 años, dentro del rango permitido.
+  static DateTime fechaInicial(DateTime hoy) {
+    final primera = fechaLimiteInferior(hoy);
+    final ultima = fechaLimiteSuperior(hoy);
+    final candidata = _restarAnos(_hoySinHora(hoy), 20);
+    if (candidata.isBefore(primera)) return primera;
+    if (candidata.isAfter(ultima)) return ultima;
+    return candidata;
+  }
+
+  static DateTime _hoySinHora(DateTime h) => DateTime(h.year, h.month, h.day);
+
+  /// Resta [anos] a [fecha] cuidando el 29 de febrero y los fines de mes.
+  static DateTime _restarAnos(DateTime fecha, int anos) {
+    final anio = fecha.year - anos;
+    final dia = _diaValido(anio, fecha.month, fecha.day);
+    return DateTime(anio, fecha.month, dia);
+  }
+
+  static int _diaValido(int anio, int mes, int dia) {
+    final ultimoDia = DateTime(anio, mes + 1, 0).day;
+    return dia > ultimoDia ? ultimoDia : dia;
+  }
+
+  /// Texto local "yyyy-MM-dd" (sin hora y sin UTC: no se corre un día).
+  static String fechaIso(DateTime f) => '${f.year.toString().padLeft(4, '0')}-'
+      '${f.month.toString().padLeft(2, '0')}-'
+      '${f.day.toString().padLeft(2, '0')}';
+
+  /// Texto local "dd/MM/aaaa".
+  static String fechaDDMMAAAA(DateTime f) =>
+      '${f.day.toString().padLeft(2, '0')}/'
+      '${f.month.toString().padLeft(2, '0')}/'
+      '${f.year.toString().padLeft(4, '0')}';
+
   static String? ciudad(String? valor) {
     final t = (valor ?? '').trim();
     if (t.isEmpty) return 'Escribe tu ciudad.';
@@ -87,15 +155,11 @@ class PerfilValidadores {
     return null;
   }
 
-  /// Fecha de nacimiento opcional y no futura.
+  /// Fecha de nacimiento opcional. Si existe, debe dejar una edad de 16 a 27.
   static String? fechaNacimiento(DateTime? valor) {
     if (valor == null) return null;
-    final hoy = DateTime.now();
-    if (valor.isAfter(hoy)) {
-      return 'La fecha de nacimiento no puede ser futura.';
-    }
-    if (valor.year < 1940) {
-      return 'Escribe una fecha de nacimiento válida.';
+    if (!edadValida(valor, DateTime.now())) {
+      return 'Debes tener entre 16 y 27 años.';
     }
     return null;
   }
@@ -112,11 +176,6 @@ class PerfilValidadores {
   /// Edad a partir de la fecha (null si no hay fecha).
   static int? edadDe(DateTime? fecha) {
     if (fecha == null) return null;
-    final hoy = DateTime.now();
-    var edad = hoy.year - fecha.year;
-    final cumpleEsteAno = hoy.month > fecha.month ||
-        (hoy.month == fecha.month && hoy.day >= fecha.day);
-    if (!cumpleEsteAno) edad--;
-    return edad < 0 ? null : edad;
+    return edadEn(fecha, DateTime.now());
   }
 }

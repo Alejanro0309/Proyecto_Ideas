@@ -103,8 +103,8 @@ void main() {
           '5 a 10 horas por semana');
       expect(Disponibilidad.desdeCodigo('10_20')?.etiqueta,
           '10 a 20 horas por semana');
-      expect(
-          Disponibilidad.desdeCodigo('mas_20')?.etiqueta, 'Más de 20 horas por semana');
+      expect(Disponibilidad.desdeCodigo('mas_20')?.etiqueta,
+          'Más de 20 horas por semana');
       expect(Disponibilidad.desdeCodigo('raro'), isNull);
       expect(Disponibilidad.desdeCodigo(null), isNull);
     });
@@ -140,7 +140,7 @@ void main() {
       expect(traducirErrorPerfil(exc('PORTAFOLIO_INVALIDO')),
           contains('https://'));
       expect(traducirErrorPerfil(exc('FECHA_INVALIDA')),
-          'Escribe una fecha de nacimiento válida.');
+          'Debes tener entre 16 y 27 años.');
       expect(traducirErrorPerfil(exc('SOLO_ESTUDIANTES')),
           'Inicia sesión como estudiante.');
       expect(traducirErrorPerfil(exc('NO_AUTENTICADO')),
@@ -155,8 +155,8 @@ void main() {
       final e = exc('HABILIDADES_INVALIDAS');
       expect(traducirErrorPerfilConLimite(e, 10),
           'Elige entre 1 y 10 habilidades.');
-      expect(traducirErrorPerfilConLimite(e, 5),
-          'Elige entre 1 y 5 habilidades.');
+      expect(
+          traducirErrorPerfilConLimite(e, 5), 'Elige entre 1 y 5 habilidades.');
     });
   });
 
@@ -193,14 +193,17 @@ void main() {
     test('url https opcional', () {
       expect(PerfilValidadores.url('', nombreDelCampo: 'portafolio'), isNull);
       expect(PerfilValidadores.url(null, nombreDelCampo: 'portafolio'), isNull);
-      expect(PerfilValidadores.url('https://x.dev', nombreDelCampo: 'p'), isNull);
-      expect(PerfilValidadores.url('http://x.dev', nombreDelCampo: 'p'), isNotNull);
+      expect(
+          PerfilValidadores.url('https://x.dev', nombreDelCampo: 'p'), isNull);
+      expect(PerfilValidadores.url('http://x.dev', nombreDelCampo: 'p'),
+          isNotNull);
     });
 
     test('fecha no futura', () {
       expect(PerfilValidadores.fechaNacimiento(null), isNull);
       expect(PerfilValidadores.fechaNacimiento(DateTime(2000, 1, 1)), isNull);
-      expect(PerfilValidadores.fechaNacimiento(
+      expect(
+          PerfilValidadores.fechaNacimiento(
               DateTime.now().add(const Duration(days: 5))),
           isNotNull);
     });

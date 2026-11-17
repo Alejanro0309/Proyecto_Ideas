@@ -45,7 +45,7 @@ String traducirErrorPerfil(Object error) {
       return 'Escribe un enlace que empiece con https://';
     }
     if (es('FECHA_INVALIDA')) {
-      return 'Escribe una fecha de nacimiento válida.';
+      return 'Debes tener entre 16 y 27 años.';
     }
     if (es('SOLO_ESTUDIANTES') || es('NO_AUTENTICADO')) {
       return 'Inicia sesión como estudiante.';

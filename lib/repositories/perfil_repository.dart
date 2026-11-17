@@ -43,9 +43,13 @@ class PerfilRepository {
     ];
   }
 
-  /// Guarda la página "Completa tu perfil" (las 6 preguntas del onboarding).
+  /// Guarda la página "Completa tu perfil" (las 7 preguntas del onboarding).
+  ///
+  /// La fecha se envía como texto local "yyyy-MM-dd" (sin hora ni UTC: no se
+  /// corre un día en zonas horarias).
   Future<void> guardarOnboarding({
     required String telefono,
+    required DateTime fechaNacimiento,
     required int trimestre,
     required String carrera,
     required String ciudad,
@@ -54,6 +58,10 @@ class PerfilRepository {
   }) async {
     await _client.rpc('guardar_onboarding', params: {
       'p_telefono': telefono,
+      'p_fecha_nacimiento':
+          '${fechaNacimiento.year.toString().padLeft(4, '0')}-'
+              '${fechaNacimiento.month.toString().padLeft(2, '0')}-'
+              '${fechaNacimiento.day.toString().padLeft(2, '0')}',
       'p_trimestre': trimestre,
       'p_carrera': carrera,
       'p_ciudad': ciudad,

@@ -23,6 +23,8 @@ class CampoTextoPerfil extends StatelessWidget {
     this.suffixText,
     this.onChanged,
     this.onSubmitted,
+    this.readOnly = false,
+    this.onTap,
   });
 
   final TextEditingController controller;
@@ -38,6 +40,8 @@ class CampoTextoPerfil extends StatelessWidget {
   final String? suffixText;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final bool readOnly;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +49,8 @@ class CampoTextoPerfil extends StatelessWidget {
       controller: controller,
       focusNode: focusNode,
       enabled: enabled,
+      readOnly: readOnly,
+      onTap: onTap,
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
       textInputAction: textInputAction,
