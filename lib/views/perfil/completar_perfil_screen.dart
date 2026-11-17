@@ -12,6 +12,7 @@ import '../../core/utils/perfil_validadores.dart';
 import '../../models/perfil_estudiante.dart';
 import '../widgets/rumbo_logo.dart';
 import 'widgets/barra_progreso_perfil.dart';
+import 'widgets/campo_carrera.dart';
 import 'widgets/campo_ciudad.dart';
 import 'widgets/campo_perfil.dart';
 import 'widgets/campo_texto_perfil.dart';
@@ -255,11 +256,12 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
                             error: (_, __) => _ErrorCampoConReintento(
                               onReintentar: () =>
                                   ref.invalidate(carrerasProvider),
+                              onOtra: () =>
+                                  setState(() => _carrera = Carrera.otra),
                             ),
-                            data: (carreras) => SelectPerfil<Carrera>(
+                            data: (carreras) => CampoCarrera(
                               valor: _carrera,
                               opciones: carreras,
-                              labelOf: (c) => c.nombre,
                               onChanged: (c) => setState(() => _carrera = c),
                               hint: 'Elige tu carrera',
                             ),
@@ -491,9 +493,10 @@ class _EsqueletoCampo extends StatelessWidget {
 }
 
 class _ErrorCampoConReintento extends StatelessWidget {
-  const _ErrorCampoConReintento({required this.onReintentar});
+  const _ErrorCampoConReintento({required this.onReintentar, this.onOtra});
 
   final VoidCallback onReintentar;
+  final VoidCallback? onOtra;
 
   @override
   Widget build(BuildContext context) {
@@ -503,17 +506,34 @@ class _ErrorCampoConReintento extends StatelessWidget {
         color: AppColors.errorBg,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.cloud_off, size: 20, color: AppColors.error),
-          const SizedBox(width: 8),
-          const Expanded(
-            child: Text(
-              'No pudimos cargar las opciones.',
-              style: TextStyle(fontSize: 13.5, color: AppColors.error),
-            ),
+          const Row(
+            children: [
+              Icon(Icons.cloud_off, size: 20, color: AppColors.error),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'No pudimos cargar las opciones.',
+                  style: TextStyle(fontSize: 13.5, color: AppColors.error),
+                ),
+              ),
+            ],
           ),
-          TextButton(onPressed: onReintentar, child: const Text('Reintentar')),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (onOtra != null)
+                TextButton(onPressed: onOtra, child: const Text('Otra')),
+              TextButton(
+                onPressed: onReintentar,
+                child: const Text('Reintentar'),
+              ),
+            ],
+          ),
         ],
       ),
     );
