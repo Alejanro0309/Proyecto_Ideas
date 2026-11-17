@@ -68,8 +68,12 @@ class RouterContextSync extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
+    // La decisión del router depende SOLO de `studentProfileProvider`: es una
+    // consulta simple a `perfiles` (rápida) y trae cédula, verificado y la fecha
+    // de onboarding. No se usa `perfilEstudianteProvider` (el RPC
+    // `mi_perfil_estudiante`), que es mucho más pesado y, si tarda o falla, no
+    // debe dejar al estudiante atrapado en una pantalla que no debe ver.
     final perfilViejo = ref.watch(studentProfileProvider);
-    final perfilNuevo = ref.watch(perfilEstudianteProvider);
 
     // Sesión: se lee también de forma síncrona para que el `redirect` no se
     // quede atrás justo después del login.
@@ -78,26 +82,22 @@ class RouterContextSync extends ConsumerWidget {
     final viejo = perfilViejo.valueOrNull;
     final rol = viejo?.rol ?? viejo?.tipoCuenta;
 
-    // "Cargando" solo cuenta cuando aún no hay datos: una recarga con datos
-    // viejos no debe bloquear la navegación.
     // Si hay sesión (síncrona o por stream) pero el provider del usuario
     // todavía no conoce el usuario, el perfil NO está resuelto: no redirigir.
     // Sin esto, justo después del login el router mandaba al escáner porque
     // `currentUserProvider` aún era null.
     final cargando = (haySesion && user == null) ||
         (perfilViejo.isLoading && viejo == null) ||
-        (perfilNuevo.isLoading && perfilNuevo.valueOrNull == null) ||
         perfilViejo.hasError;
 
-    final nuevo = perfilNuevo.valueOrNull;
+    final onboarding = viejo?.onboardingCompletado ?? false;
 
     if (haySesion != routerContexto.haySesion ||
         rol != routerContexto.rol ||
         cargando != routerContexto.perfilCargando ||
         (viejo?.isCarnetVerified ?? false) != routerContexto.verificado ||
         (viejo?.cedula != null) != routerContexto.carnetRegistrado ||
-        (nuevo?.onboardingCompletado ?? false) !=
-            routerContexto.onboardingCompletado) {
+        onboarding != routerContexto.onboardingCompletado) {
       routerContexto.actualizar(
         haySesion: haySesion,
         rol: rol,
@@ -105,7 +105,7 @@ class RouterContextSync extends ConsumerWidget {
         perfilCargando: cargando,
         verificado: viejo?.isCarnetVerified ?? false,
         carnetRegistrado: viejo?.cedula != null,
-        onboardingCompletado: nuevo?.onboardingCompletado ?? false,
+        onboardingCompletado: onboarding,
       );
       WidgetsBinding.instance.addPostFrameCallback((_) {
         routerRefresh.ping();

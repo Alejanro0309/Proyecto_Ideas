@@ -15,6 +15,7 @@ class StudentProfile extends Equatable {
     this.fechaNacimiento,
     this.tipoEmpresa,
     this.telefono,
+    this.onboardingCompletado = false,
     required this.createdAt,
   });
 
@@ -39,6 +40,8 @@ class StudentProfile extends Equatable {
           : DateTime.parse(json['fecha_nacimiento'] as String),
       tipoEmpresa: json['tipo_empresa'] as String?,
       telefono: json['telefono'] as String?,
+      // Lo usa el `redirect` del router para decidir si falta el onboarding.
+      onboardingCompletado: json['onboarding_completado_en'] != null,
       createdAt: json['creado_en'] != null
           ? DateTime.parse(json['creado_en'] as String)
           : (json['created_at'] != null
@@ -59,6 +62,9 @@ class StudentProfile extends Equatable {
   final DateTime? fechaNacimiento;
   final String? tipoEmpresa;
   final String? telefono;
+
+  /// true si `estudiantes.onboarding_completado_en` tiene fecha.
+  final bool onboardingCompletado;
   final DateTime createdAt;
 
   bool get esEmpresa => rol == 'empresa' || tipoCuenta == 'empresa';
@@ -87,6 +93,7 @@ class StudentProfile extends Equatable {
     DateTime? fechaNacimiento,
     String? tipoEmpresa,
     String? telefono,
+    bool? onboardingCompletado,
   }) {
     return StudentProfile(
       id: id,
@@ -101,6 +108,8 @@ class StudentProfile extends Equatable {
       fechaNacimiento: fechaNacimiento ?? this.fechaNacimiento,
       tipoEmpresa: tipoEmpresa ?? this.tipoEmpresa,
       telefono: telefono ?? this.telefono,
+      onboardingCompletado:
+          onboardingCompletado ?? this.onboardingCompletado,
       createdAt: createdAt,
     );
   }
@@ -119,6 +128,7 @@ class StudentProfile extends Equatable {
         fechaNacimiento,
         tipoEmpresa,
         telefono,
+        onboardingCompletado,
         createdAt,
       ];
 }

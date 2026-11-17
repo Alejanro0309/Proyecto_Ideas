@@ -34,6 +34,31 @@ void main() {
     expect(p.fechaNacimiento, DateTime(2005, 4, 12));
     expect(p.esEmpresa, isFalse);
     expect(p.tipoCuenta, 'estudiante');
+    expect(p.onboardingCompletado, isFalse,
+        reason: 'Sin fecha de onboarding, la página sigue pendiente.');
+  });
+
+  test('El onboarding se lee de la fecha de estudiantes', () {
+    final base = {
+      'id': 'u1',
+      'correo': 'a@correo.unimet.edu.ve',
+      'creado_en': '2026-01-01T00:00:00Z',
+    };
+    expect(StudentProfile.fromJson(base).onboardingCompletado, isFalse);
+    expect(
+      StudentProfile.fromJson({
+        ...base,
+        'onboarding_completado_en': '2026-11-16T21:58:27Z',
+      }).onboardingCompletado,
+      isTrue,
+    );
+    // La clave puede llegar como la función mi_perfil_estudiante.
+    expect(
+      StudentProfile.fromJson({...base, 'onboarding_completado': true})
+          .onboardingCompletado,
+      isFalse,
+      reason: 'Solo manda la fecha real de la tabla.',
+    );
   });
 
   test('Una cuenta de empresa se reconoce por rol o por tipo', () {

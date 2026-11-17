@@ -117,6 +117,9 @@ class _AuthCardState extends ConsumerState<AuthCard> {
       final rol = await _rolActual(ref);
       routerContexto.haySesion = true;
       routerContexto.rol = rol;
+      // El perfil aún no se ha cargado: sin esto, el primer `redirect` tras el
+      // login usaría los valores viejos (sin cédula) y mandaría al escáner.
+      routerContexto.perfilCargando = true;
       if (!mounted) return;
       context.go(AppRoutes.panel);
     } else if (state.status == AuthStatus.error) {
