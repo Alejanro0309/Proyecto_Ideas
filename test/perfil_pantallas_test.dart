@@ -80,6 +80,10 @@ void main() {
     expect(find.text('Elige tu trimestre'), findsOneWidget);
     expect(find.text('Trimestre 0'), findsNothing);
 
+    // "Continuar" está deshabilitado mientras el trimestre esté vacío.
+    final continuar = tester.widget<FilledButton>(find.byType(FilledButton));
+    expect(continuar.onPressed, isNull);
+
     // La lista se abre como hoja inferior y ofrece 1..14.
     await tester.ensureVisible(find.text('Elige tu trimestre'));
     await tester.pumpAndSettle();
@@ -87,6 +91,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Trimestre 1'), findsOneWidget);
     expect(find.text('Trimestre 0'), findsNothing);
+
+    // La hoja es desplazable: se puede llegar hasta "Trimestre 14".
+    await tester.scrollUntilVisible(
+      find.text('Trimestre 14'),
+      120,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Trimestre 14'), findsOneWidget);
+    await tester.tap(find.text('Trimestre 14'));
+    await tester.pumpAndSettle();
+    expect(find.text('6 de 7 completadas'), findsOneWidget);
+
+    // Carrera con búsqueda: "sist" encuentra Ingeniería de Sistemas.
+    await tester.ensureVisible(find.text('Elige tu carrera'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Elige tu carrera'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'sist');
+    await tester.pumpAndSettle();
+    expect(find.text('Ingeniería de Sistemas'), findsOneWidget);
+    expect(find.text('1 carreras'), findsOneWidget);
   });
 
   testWidgets(
