@@ -64,7 +64,9 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
     _precargado = true;
     _telefonoCtrl.text = p.telefono ?? '';
     _ciudadCtrl.text = p.ciudad ?? '';
-    _trimestre = p.trimestre;
+    // El trimestre NUNCA se precarga: el onboarding empieza vacío y el
+    // estudiante lo elige. Un valor guardado no cuenta como completado.
+    _trimestre = null;
     _disponibilidad = Disponibilidad.desdeCodigo(p.disponibilidad);
     _habilidades = List<HabilidadPerfil>.from(p.habilidades);
   }
@@ -242,12 +244,12 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
                         CampoPerfil(
                           etiqueta: 'Trimestre',
                           requerido: true,
-                          ayuda: '¿En qué trimestre vas? (de 0 a 14)',
+                          ayuda: '¿En qué trimestre vas? (de 1 a 14)',
                           error: _validado ? _errorTrimestre : null,
                           child: SelectPerfil<int>(
                             valor: _trimestre,
                             opciones: [
-                              for (var i = 0; i <= 14; i++) i,
+                              for (var i = 1; i <= 14; i++) i,
                             ],
                             labelOf: (v) => 'Trimestre $v',
                             onChanged: (v) => setState(() => _trimestre = v),

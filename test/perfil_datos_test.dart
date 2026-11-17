@@ -126,7 +126,7 @@ void main() {
       expect(traducirErrorPerfil(exc('TELEFONO_INVALIDO')),
           contains('teléfono válido'));
       expect(traducirErrorPerfil(exc('TRIMESTRE_INVALIDO')),
-          'El trimestre debe ser un número de 0 a 14.');
+          'El trimestre debe ser un número de 1 a 14.');
       expect(traducirErrorPerfil(exc('CARRERA_INVALIDA')),
           'Elige una carrera de la lista.');
       expect(traducirErrorPerfil(exc('CIUDAD_INVALIDA')), contains('ciudad'));
@@ -169,9 +169,10 @@ void main() {
       expect(PerfilValidadores.telefono(''), isNotNull);
     });
 
-    test('trimestre solo 0 a 14', () {
-      expect(PerfilValidadores.trimestre(0), isNull);
+    test('trimestre solo 1 a 14', () {
+      expect(PerfilValidadores.trimestre(1), isNull);
       expect(PerfilValidadores.trimestre(14), isNull);
+      expect(PerfilValidadores.trimestre(0), isNotNull);
       expect(PerfilValidadores.trimestre(-1), isNotNull);
       expect(PerfilValidadores.trimestre(15), isNotNull);
       expect(PerfilValidadores.trimestre(null), isNotNull);

@@ -7,7 +7,7 @@ class PerfilValidadores {
   /// Teléfono: 7 a 20 caracteres (números, +, -, espacios y paréntesis).
   static final RegExp _telefono = RegExp(r'^\+?[0-9 ()-]{7,20}$');
 
-  static const int trimestreMin = 0;
+  static const int trimestreMin = 1;
   static const int trimestreMax = 14;
 
   static const int ciudadMin = 2;
@@ -50,7 +50,7 @@ class PerfilValidadores {
     return null;
   }
 
-  /// Acepta solo enteros entre 0 y 14.
+  /// Acepta solo enteros entre 1 y 14.
   static String? trimestre(int? valor) {
     if (valor == null) return 'Elige tu trimestre.';
     if (valor < trimestreMin || valor > trimestreMax) {

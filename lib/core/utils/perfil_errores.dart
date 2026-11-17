@@ -19,7 +19,7 @@ String traducirErrorPerfil(Object error) {
           'espacios).';
     }
     if (es('TRIMESTRE_INVALIDO')) {
-      return 'El trimestre debe ser un número de 0 a 14.';
+      return 'El trimestre debe ser un número de 1 a 14.';
     }
     if (es('CARRERA_INVALIDA')) return 'Elige una carrera de la lista.';
     if (es('CIUDAD_INVALIDA')) {
