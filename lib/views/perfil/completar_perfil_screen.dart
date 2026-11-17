@@ -14,6 +14,7 @@ import '../widgets/rumbo_logo.dart';
 import 'widgets/barra_progreso_perfil.dart';
 import 'widgets/campo_ciudad.dart';
 import 'widgets/campo_perfil.dart';
+import 'widgets/campo_texto_perfil.dart';
 import 'widgets/select_perfil.dart';
 import 'widgets/selector_habilidades.dart';
 
@@ -80,18 +81,15 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
   }
 
   // ── Validación por campo ──────────────────────────────────────────────
-  String? get _errorTelefono =>
-      PerfilValidadores.telefono(_telefonoCtrl.text);
+  String? get _errorTelefono => PerfilValidadores.telefono(_telefonoCtrl.text);
   String? get _errorTrimestre => PerfilValidadores.trimestre(_trimestre);
-  String? get _errorCarrera =>
-      _carrera == null ? 'Elige tu carrera.' : null;
+  String? get _errorCarrera => _carrera == null ? 'Elige tu carrera.' : null;
   String? get _errorCiudad => PerfilValidadores.ciudad(_ciudadCtrl.text);
   String? get _errorHabilidades => _habilidades.isEmpty
       ? 'Elige al menos una habilidad.'
       : (_habilidades.length > 5 ? 'Elige entre 1 y 5 habilidades.' : null);
-  String? get _errorDisponibilidad => _disponibilidad == null
-      ? 'Elige cuánto tiempo puedes dedicar.'
-      : null;
+  String? get _errorDisponibilidad =>
+      _disponibilidad == null ? 'Elige cuánto tiempo puedes dedicar.' : null;
 
   /// Campos válidos de los 6 (para el indicador y para activar "Continuar").
   int get _completadas {
@@ -212,30 +210,17 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
                           requerido: true,
                           ayuda: 'Ej.: 0412 1234567',
                           error: _validado ? _errorTelefono : null,
-                          child: CajaCampoPerfil(
-                            child: TextFormField(
-                              controller: _telefonoCtrl,
-                              focusNode: _telefonoFocus,
-                              keyboardType: TextInputType.phone,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.allow(
-                                  RegExp(r'[0-9 +\-()]'),
-                                ),
-                              ],
-                              textInputAction: TextInputAction.next,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                color: AppColors.navy900,
+                          child: CampoTextoPerfil(
+                            controller: _telefonoCtrl,
+                            focusNode: _telefonoFocus,
+                            keyboardType: TextInputType.phone,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(
+                                RegExp(r'[0-9 +\-()]'),
                               ),
-                              decoration: const InputDecoration(
-                                border: InputBorder.none,
-                                isDense: true,
-                                contentPadding: EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                              ),
-                              onChanged: (_) => setState(() {}),
-                            ),
+                            ],
+                            textInputAction: TextInputAction.next,
+                            onChanged: (_) => setState(() {}),
                           ),
                         ),
                         const SizedBox(height: 18),
@@ -310,8 +295,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
                               catalogo: catalogo,
                               seleccionados: _habilidades,
                               limite: 5,
-                              textoContador:
-                                  '${_habilidades.length} de 5',
+                              textoContador: '${_habilidades.length} de 5',
                               mensajeLimite:
                                   'Ya elegiste 5. Quita una si quieres '
                                   'cambiarla.',

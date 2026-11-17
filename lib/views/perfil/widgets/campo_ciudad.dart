@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/perfil_validadores.dart';
+import 'campo_texto_perfil.dart';
 
 /// Campo de ciudad con autocompletado de sugerencias.
 ///
@@ -36,38 +36,16 @@ class CampoCiudad extends StatelessWidget {
         textCtrl.addListener(() {
           if (controller.text != textCtrl.text) controller.text = textCtrl.text;
         });
-        return TextField(
+        return CampoTextoPerfil(
           controller: textCtrl,
           focusNode: focusNode,
           enabled: enabled,
+          hint: 'Ej.: Caracas',
+          error: error,
           textCapitalization: TextCapitalization.words,
-          style: const TextStyle(fontSize: 15, color: AppColors.navy900),
-          decoration: InputDecoration(
-            hintText: 'Ej.: Caracas',
-            hintStyle: const TextStyle(color: AppColors.inkMuted),
-            filled: true,
-            fillColor: enabled ? AppColors.white : AppColors.cream,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 14,
-            ),
-            border: _borde(),
-            enabledBorder: _borde(),
-            focusedBorder: _borde(focused: true),
-            disabledBorder: _borde(),
-            errorText: error,
-          ),
           onSubmitted: (_) => onSubmitted(),
         );
       },
     );
   }
-
-  static OutlineInputBorder _borde({bool focused = false}) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(
-          color: focused ? AppColors.orange : AppColors.line,
-          width: focused ? 1.5 : 1,
-        ),
-      );
 }

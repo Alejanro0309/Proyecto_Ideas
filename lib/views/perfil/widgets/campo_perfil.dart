@@ -78,24 +78,3 @@ class CampoPerfil extends StatelessWidget {
     );
   }
 }
-
-/// Caja blanca con borde fino y radio 16, para meter dentro de un campo.
-class CajaCampoPerfil extends StatelessWidget {
-  const CajaCampoPerfil({super.key, required this.child, this.rellenar = true});
-
-  final Widget child;
-  final bool rellenar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: rellenar ? AppColors.white : AppColors.cream,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.line),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: child,
-    );
-  }
-}
