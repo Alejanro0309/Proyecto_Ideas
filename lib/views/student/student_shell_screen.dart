@@ -3,12 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../config/router/app_router.dart';
-import '../../../controllers/auth_controller.dart';
 import '../../../controllers/providers.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/breakpoints.dart';
 import '../curriculum/curriculum_screen.dart';
 import '../retos/explorar_retos_screen.dart';
-import '../retos/widgets/revisiones_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../widgets/adaptive_nav.dart';
 import 'panel_screen.dart';
@@ -77,38 +76,7 @@ class _StudentShellScreenState extends ConsumerState<StudentShellScreen> {
   ];
 
   Future<void> _onSelect(int index) async {
-    // -1 es la señal del botón "Cerrar sesión" de la barra.
-    if (index == -1) {
-      final salir = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('¿Cerrar sesión?'),
-          content: const Text(
-            'Tendrás que volver a ingresar con tu correo y contraseña.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.error,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Salir'),
-            ),
-          ],
-        ),
-      );
-      if (salir != true) return;
-      await ref.read(authControllerProvider.notifier).signOut();
-      if (!mounted) return;
-      context.go(AppRoutes.landing);
-      return;
-    }
-    // Cualquier otro valor fuera de rango se ignora: antes esto rompía el
+    // Cualquier valor fuera de rango se ignora: antes esto rompía el
     // IndexedStack y mostraba "Error al cargar la pantalla".
     if (index < 0 || index >= _pages.length) return;
     setState(() => _index = index);
@@ -116,25 +84,27 @@ class _StudentShellScreenState extends ConsumerState<StudentShellScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.sizeOf(context).width >= 840;
+    // La navegación depende del Breakpoint, no de un número suelto.
+    final esCompacto = Breakpoints.deContexto(context) == TipoPantalla.compacto;
 
     // La barra y las páginas son siempre las de estudiante: si una empresa
     // llega aquí, el `initState` de arriba la redirige a /empresa.
-    final destinations = _destinations;
-    final pages = _pages;
+    const destinations = _destinations;
+    const pages = _pages;
 
     return Scaffold(
       backgroundColor: AppColors.cream,
       body: Column(
         children: [
-          if (isDesktop)
+          if (esCompacto)
+            const BarraSuperiorCompacta()
+          else
             SafeArea(
               bottom: false,
               child: AdaptiveNav(
                 destinations: destinations,
                 currentIndex: _index,
                 onDestinationSelected: _onSelect,
-                isLoggedIn: true,
               ),
             ),
           Expanded(
@@ -142,13 +112,13 @@ class _StudentShellScreenState extends ConsumerState<StudentShellScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: isDesktop
-          ? null
-          : AdaptiveNav(
+      bottomNavigationBar: esCompacto
+          ? NavInferior(
               destinations: destinations,
               currentIndex: _index,
               onDestinationSelected: _onSelect,
-            ),
+            )
+          : null,
     );
   }
 }

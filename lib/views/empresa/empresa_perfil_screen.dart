@@ -5,6 +5,7 @@ import '../../../controllers/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../models/student_profile.dart';
 import '../../../repositories/retos_repository.dart';
+import '../widgets/cerrar_sesion.dart';
 import '../widgets/rumbo_card.dart';
 import 'widgets/logo_perfil.dart';
 
@@ -78,82 +79,91 @@ class _EmpresaPerfilScreenState extends ConsumerState<EmpresaPerfilScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                      const Text(
-                        'Perfil de empresa',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.navy900,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      TextFormField(
-                        controller: _nombreCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Nombre',
-                          helperText: 'Entre 2 y 80 caracteres',
-                        ),
-                        validator: (v) {
-                          final t = (v ?? '').trim();
-                          if (t.length < 2 || t.length > 80) {
-                            return 'El nombre debe tener entre 2 y 80 caracteres.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      DropdownButtonFormField<String>(
-                        value: _tipos.contains(_tipo) ? _tipo : null,
-                        items: [
-                          for (final t in _tipos)
-                            DropdownMenuItem(value: t, child: Text(t)),
-                        ],
-                        onChanged: (v) => setState(() => _tipo = v ?? ''),
-                        decoration:
-                            const InputDecoration(labelText: 'Tipo de empresa'),
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _telefonoCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Teléfono',
-                          helperText:
-                              '7 a 20 caracteres (números, +, -, espacios)',
-                        ),
-                        validator: _validarTelefono,
-                      ),
-                      const SizedBox(height: 16),
-                      InputDecorator(
-                        decoration: const InputDecoration(labelText: 'Correo'),
-                        child: Text(
-                          perfilAsync.valueOrNull?.email ?? '—',
-                          style: const TextStyle(color: AppColors.inkMuted),
-                        ),
-                      ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          _error!,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.error,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.orange,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size.fromHeight(48),
-                          ),
-                          onPressed: _guardando ? null : _guardar,
-                          child:
-                              Text(_guardando ? 'Guardando…' : 'Guardar cambios'),
-                        ),
-                      ),
+                            const Text(
+                              'Perfil de empresa',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.navy900,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            TextFormField(
+                              controller: _nombreCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Nombre',
+                                helperText: 'Entre 2 y 80 caracteres',
+                              ),
+                              validator: (v) {
+                                final t = (v ?? '').trim();
+                                if (t.length < 2 || t.length > 80) {
+                                  return 'El nombre debe tener entre 2 y 80 caracteres.';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            DropdownButtonFormField<String>(
+                              value: _tipos.contains(_tipo) ? _tipo : null,
+                              items: [
+                                for (final t in _tipos)
+                                  DropdownMenuItem(value: t, child: Text(t)),
+                              ],
+                              onChanged: (v) => setState(() => _tipo = v ?? ''),
+                              decoration: const InputDecoration(
+                                  labelText: 'Tipo de empresa'),
+                            ),
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              controller: _telefonoCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Teléfono',
+                                helperText:
+                                    '7 a 20 caracteres (números, +, -, espacios)',
+                              ),
+                              validator: _validarTelefono,
+                            ),
+                            const SizedBox(height: 16),
+                            InputDecorator(
+                              decoration:
+                                  const InputDecoration(labelText: 'Correo'),
+                              child: Text(
+                                perfilAsync.valueOrNull?.email ?? '—',
+                                style:
+                                    const TextStyle(color: AppColors.inkMuted),
+                              ),
+                            ),
+                            if (_error != null) ...[
+                              const SizedBox(height: 16),
+                              Text(
+                                _error!,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.error,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 24),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.orange,
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size.fromHeight(48),
+                                ),
+                                onPressed: _guardando ? null : _guardar,
+                                child: Text(_guardando
+                                    ? 'Guardando…'
+                                    : 'Guardar cambios'),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextButton.icon(
+                              onPressed: () => cerrarSesion(context, ref),
+                              icon: const Icon(Icons.logout_rounded, size: 18),
+                              label: const Text('Cerrar sesión'),
+                            ),
                           ],
                         ),
                       ),
@@ -200,8 +210,7 @@ class _EmpresaPerfilScreenState extends ConsumerState<EmpresaPerfilScreen> {
         ),
       );
     } catch (e) {
-      setState(
-          () => _error = traducirExcepcion(e));
+      setState(() => _error = traducirExcepcion(e));
     } finally {
       if (mounted) setState(() => _guardando = false);
     }

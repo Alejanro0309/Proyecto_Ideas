@@ -1,153 +1,127 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:unimet_app/core/theme/app_colors.dart';
+import 'package:go_router/go_router.dart';
+import 'package:unimet_app/controllers/providers.dart';
+import 'package:unimet_app/core/theme/breakpoints.dart';
+import 'package:unimet_app/models/student_profile.dart';
 import 'package:unimet_app/views/widgets/adaptive_nav.dart';
 
+const destinos = [
+  AdaptiveNavDestination(
+    label: 'Panel',
+    icon: Icons.dashboard_outlined,
+    path: '/panel',
+  ),
+  AdaptiveNavDestination(
+    label: 'Retos',
+    icon: Icons.search,
+    path: '/retos',
+  ),
+  AdaptiveNavDestination(
+    label: 'Currículum',
+    icon: Icons.workspace_premium_outlined,
+    path: '/curriculum',
+  ),
+  AdaptiveNavDestination(
+    label: 'Perfil',
+    icon: Icons.person_outline,
+    path: '/perfil',
+  ),
+];
+
+final _perfil = StudentProfile(
+  id: 'u1',
+  email: 'ana@correo.unimet.edu.ve',
+  firstName: 'Ana',
+  lastName: 'Pérez',
+  rol: 'estudiante',
+  createdAt: DateTime(2026, 1, 1),
+);
+
 void main() {
-  const destinos = [
-    AdaptiveNavDestination(
-      label: 'Panel',
-      icon: Icons.dashboard_outlined,
-      path: '/panel',
-    ),
-    AdaptiveNavDestination(
-      label: 'Retos',
-      icon: Icons.search,
-      path: '/retos',
-    ),
-  ];
+  test('Breakpoints: tres franjas', () {
+    expect(Breakpoints.deAncho(320), TipoPantalla.compacto);
+    expect(Breakpoints.deAncho(599), TipoPantalla.compacto);
+    expect(Breakpoints.deAncho(600), TipoPantalla.medio);
+    expect(Breakpoints.deAncho(1023), TipoPantalla.medio);
+    expect(Breakpoints.deAncho(1024), TipoPantalla.ancho);
+    expect(Breakpoints.deAncho(1280), TipoPantalla.ancho);
+  });
 
-  testWidgets('Con sesión iniciada aparece el botón rojizo de cerrar sesión',
+  testWidgets('La barra superior (medio/ancho) trae el menú de cuenta',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(useMaterial3: true),
-        home: Scaffold(
-          body: AdaptiveNav(
-            destinations: destinos,
-            currentIndex: 0,
-            onDestinationSelected: (_) {},
-            isLoggedIn: true,
+      ProviderScope(
+        overrides: [
+          studentProfileProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: AdaptiveNav(
+              destinations: destinos,
+              currentIndex: 0,
+              onDestinationSelected: (_) {},
+            ),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Cerrar sesión'), findsOneWidget);
-    expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
-    // Ya no aparece el botón viejo "Ir a mi panel".
-    expect(find.text('Ir a mi panel'), findsNothing);
+    expect(find.byTooltip('Cuenta'), findsOneWidget);
+    expect(find.text('Panel'), findsOneWidget);
+    expect(find.text('Retos'), findsOneWidget);
   });
 
-  testWidgets('Sin sesión iniciada aparece el botón "Ingresar"',
+  testWidgets('En compacto la barra superior es la compacta con el menú',
       (tester) async {
-    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(useMaterial3: true),
-        home: Scaffold(
-          body: AdaptiveNav(
-            destinations: destinos,
-            currentIndex: 0,
-            onDestinationSelected: (_) {},
-            isLoggedIn: false,
-          ),
+      ProviderScope(
+        overrides: [
+          studentProfileProvider.overrideWith((ref) async => null),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: BarraSuperiorCompacta()),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Ingresar'), findsOneWidget);
-    expect(find.text('Cerrar sesión'), findsNothing);
+    expect(find.byTooltip('Cuenta'), findsOneWidget);
+    expect(find.text('Panel'), findsNothing,
+        reason: 'en compacto los destinos van en la barra inferior');
   });
 
-  testWidgets('El botón de cerrar sesión emite -1 (nunca un índice inválido)',
+  testWidgets('La barra inferior emite el índice y muestra el contador',
       (tester) async {
-    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     int? recibido;
     await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(useMaterial3: true),
-        home: Scaffold(
-          body: AdaptiveNav(
-            destinations: destinos,
-            currentIndex: 0,
-            onDestinationSelected: (i) => recibido = i,
-            isLoggedIn: true,
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Cerrar sesión'));
-    await tester.pumpAndSettle();
-
-    expect(recibido, -1);
-  });
-
-  testWidgets('El botón de cerrar sesión es discreto (gris, no rojo)',
-      (tester) async {
-    tester.view.physicalSize = const Size(1280, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(useMaterial3: true),
-        home: Scaffold(
-          body: AdaptiveNav(
-            destinations: destinos,
-            currentIndex: 0,
-            onDestinationSelected: (_) {},
-            isLoggedIn: true,
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // El botón ya no es rojo llamativo: es gris discreto.
-    final boton = tester.widget<TextButton>(
-      find.ancestor(
-        of: find.text('Cerrar sesión'),
-        matching: find.byType(TextButton),
-      ),
-    );
-    expect(
-      boton.style?.foregroundColor?.resolve(const {}),
-      AppColors.inkMuted,
-    );
-  });
-
-  testWidgets('La barra muestra el contador naranja en la pestaña indicada',
-      (tester) async {
-    tester.view.physicalSize = const Size(1280, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(useMaterial3: true),
-        home: Scaffold(
-          body: AdaptiveNav(
-            destinations: destinos,
-            currentIndex: 0,
-            onDestinationSelected: (_) {},
-            isLoggedIn: true,
-            badgeIndex: 1,
-            badgeCount: 3,
+      ProviderScope(
+        overrides: [
+          studentProfileProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: NavInferior(
+              destinations: destinos,
+              currentIndex: 0,
+              onDestinationSelected: (i) => recibido = i,
+              badgeIndex: 1,
+              badgeCount: 3,
+            ),
           ),
         ),
       ),
@@ -155,5 +129,43 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('3'), findsOneWidget);
+    await tester.tap(find.text('Retos'));
+    await tester.pumpAndSettle();
+    expect(recibido, 1);
+  });
+
+  testWidgets('El menú de cuenta muestra nombre, correo y las dos acciones',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => const Scaffold(body: BarraSuperiorCompacta()),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          studentProfileProvider.overrideWith((ref) async => _perfil),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Cuenta'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ana Pérez'), findsOneWidget);
+    expect(find.text('ana@correo.unimet.edu.ve'), findsOneWidget);
+    expect(find.text('Mi perfil'), findsOneWidget);
+    expect(find.text('Cerrar sesión'), findsOneWidget);
+    expect(find.text('¿Cerrar sesión?'), findsNothing);
   });
 }

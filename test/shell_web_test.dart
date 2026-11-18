@@ -40,12 +40,12 @@ void main() {
     }
     expect(ex, isNull);
 
-    // La barra superior con las pestañas y el botón de cerrar sesión.
+    // La barra superior con las pestañas y el menú de cuenta.
     expect(find.text('Panel'), findsOneWidget);
     expect(find.text('Retos'), findsOneWidget);
     expect(find.text('Currículum'), findsOneWidget);
     expect(find.text('Perfil'), findsOneWidget);
-    expect(find.text('Cerrar sesión'), findsOneWidget);
+    expect(find.byTooltip('Cuenta'), findsOneWidget);
   });
 }
 

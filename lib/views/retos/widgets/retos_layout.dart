@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../controllers/auth_controller.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/breakpoints.dart';
 import '../../widgets/adaptive_nav.dart';
 
 /// Layout con barra de navegación para las pantallas internas (explorar
@@ -13,7 +13,6 @@ import '../../widgets/adaptive_nav.dart';
 /// como activa (detalle_reto_fullstack.md, 2.2) y el botón rojizo de cerrar
 /// sesión con confirmación.
 class RetosLayout extends ConsumerWidget {
-
   const RetosLayout({super.key, required this.child});
   final Widget child;
 
@@ -40,74 +39,41 @@ class RetosLayout extends ConsumerWidget {
     ),
   ];
 
-  Future<void> _cerrarSesion(BuildContext context, WidgetRef ref) async {
-    final salir = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('¿Cerrar sesión?'),
-        content: const Text(
-          'Tendrás que volver a ingresar con tu correo y contraseña.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Salir'),
-          ),
-        ],
-      ),
-    );
-
-    if (salir != true) return;
-    await ref.read(authControllerProvider.notifier).signOut();
-    if (!context.mounted) return;
-    context.go('/landing');
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isDesktop = MediaQuery.sizeOf(context).width >= 840;
+    final esCompacto = Breakpoints.deContexto(context) == TipoPantalla.compacto;
+
+    void ir(int i) {
+      if (i < 0 || i >= _destinations.length) return;
+      context.go(_destinations[i].path);
+    }
 
     return Scaffold(
       backgroundColor: AppColors.cream,
       body: Column(
         children: [
-          if (isDesktop)
+          if (esCompacto)
+            const BarraSuperiorCompacta()
+          else
             SafeArea(
               bottom: false,
               child: AdaptiveNav(
                 destinations: _destinations,
                 // "Retos" es el segundo destino: índice 1.
                 currentIndex: 1,
-                onDestinationSelected: (i) {
-                  final dest = _destinations[i];
-                  context.go(dest.path);
-                },
-                // Con sesión: muestra el botón rojizo de cerrar sesión.
-                isLoggedIn: true,
-                onCerrarSesion: () => _cerrarSesion(context, ref),
+                onDestinationSelected: ir,
               ),
             ),
           Expanded(child: child),
         ],
       ),
-      bottomNavigationBar: isDesktop
-          ? null
-          : AdaptiveNav(
+      bottomNavigationBar: esCompacto
+          ? NavInferior(
               destinations: _destinations,
               currentIndex: 1,
-              onDestinationSelected: (i) {
-                final dest = _destinations[i];
-                context.go(dest.path);
-              },
-            ),
+              onDestinationSelected: ir,
+            )
+          : null,
     );
   }
 }

@@ -11,6 +11,7 @@ import '../controllers/providers.dart';
 import '../controllers/scanner_controller.dart';
 import '../models/carnet_data.dart';
 import '../utils/carnet_parser.dart';
+import 'widgets/cerrar_sesion.dart';
 
 class CarnetScanScreen extends ConsumerStatefulWidget {
   const CarnetScanScreen({super.key});
@@ -75,8 +76,7 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text('No se pudo tomar la foto: $e')),
+        SnackBar(content: Text('No se pudo tomar la foto: $e')),
       );
     }
   }
@@ -240,11 +240,13 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
                         )
                       : const Icon(Icons.document_scanner),
-                  label:
-                      Text(state.isScanning ? 'Leyendo carnet (OCR)...' : 'Escanear carnet'),
+                  label: Text(state.isScanning
+                      ? 'Leyendo carnet (OCR)...'
+                      : 'Escanear carnet'),
                 ),
               ),
               const SizedBox(height: 8),
@@ -255,6 +257,12 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
                   icon: const Icon(Icons.photo_library_outlined),
                   label: const Text('Subir foto desde galería'),
                 ),
+              ),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: () => cerrarSesion(context, ref),
+                icon: const Icon(Icons.logout_rounded, size: 18),
+                label: const Text('Cerrar sesión'),
               ),
             ],
           ),
@@ -303,6 +311,12 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
           onPressed: () =>
               ref.read(scannerControllerProvider.notifier).clearScan(),
           child: const Text('Volver a escanear'),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: () => cerrarSesion(context, ref),
+          icon: const Icon(Icons.logout_rounded, size: 18),
+          label: const Text('Cerrar sesión'),
         ),
       ],
     );

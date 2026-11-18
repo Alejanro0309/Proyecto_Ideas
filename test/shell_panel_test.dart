@@ -42,7 +42,7 @@ void main() {
     // El panel debe mostrar sus secciones.
     expect(find.text('Retos recomendados'), findsOneWidget);
     expect(find.text('Mis retos activos'), findsOneWidget);
-    expect(find.text('Cerrar sesión'), findsOneWidget);
+    expect(find.byTooltip('Cuenta'), findsOneWidget);
   });
 }
 

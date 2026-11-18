@@ -3,13 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../controllers/auth_controller.dart';
 import '../../controllers/perfil_estudiante_controller.dart';
 import '../../controllers/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/perfil_errores.dart';
 import '../../core/utils/perfil_validadores.dart';
 import '../../models/perfil_estudiante.dart';
+import '../widgets/cerrar_sesion.dart';
 import '../widgets/rumbo_logo.dart';
 import 'widgets/barra_progreso_perfil.dart';
 import 'widgets/campo_carrera.dart';
@@ -453,29 +453,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
     }
   }
 
-  Future<void> _cerrarSesion() async {
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: const Text('¿Cerrar sesión?'),
-        content: const Text('Tendrás que volver a iniciar sesión.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(d, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(d, true),
-            child: const Text('Cerrar sesión'),
-          ),
-        ],
-      ),
-    );
-    if (confirmar != true || !mounted) return;
-    await ref.read(authControllerProvider.notifier).signOut();
-    if (!mounted) return;
-    context.go('/login');
-  }
+  Future<void> _cerrarSesion() => cerrarSesion(context, ref);
 }
 
 /// Esqueleto con texto mientras carga un catálogo.

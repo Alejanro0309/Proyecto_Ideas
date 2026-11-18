@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/perfil_errores.dart';
 import '../../../core/utils/perfil_validadores.dart';
 import '../../../models/perfil_estudiante.dart';
+import '../../widgets/cerrar_sesion.dart';
 import '../../perfil/widgets/barra_progreso_perfil.dart';
 import '../../perfil/widgets/campo_carrera.dart';
 import '../../perfil/widgets/campo_ciudad.dart';
@@ -397,6 +398,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 ),
                               ),
                             ],
+                            const SizedBox(height: 20),
+                            Center(
+                              child: TextButton.icon(
+                                onPressed: () => cerrarSesion(context, ref),
+                                icon:
+                                    const Icon(Icons.logout_rounded, size: 18),
+                                label: const Text('Cerrar sesión'),
+                              ),
+                            ),
                           ],
                         ),
                       ),

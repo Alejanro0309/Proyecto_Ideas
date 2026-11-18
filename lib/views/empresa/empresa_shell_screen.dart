@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../controllers/auth_controller.dart';
 import '../../../controllers/empresa_retos_controller.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/breakpoints.dart';
 import '../widgets/adaptive_nav.dart';
 import 'empresa_detalle_screen.dart';
 import '../escanear_qr_screen.dart';
@@ -84,36 +84,6 @@ class _EmpresaShellScreenState extends ConsumerState<EmpresaShellScreen> {
   ];
 
   Future<void> _onSelect(int index) async {
-    if (index == -1) {
-      final salir = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('¿Cerrar sesión?'),
-          content: const Text(
-            'Tendrás que volver a ingresar con tu correo y contraseña.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.error,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Salir'),
-            ),
-          ],
-        ),
-      );
-      if (salir != true) return;
-      await ref.read(authControllerProvider.notifier).signOut();
-      if (!mounted) return;
-      context.go('/landing');
-      return;
-    }
     if (index < 0 || index >= _destinations.length) return;
     // Navega a la ruta de la pestaña: la pantalla se deduce de la URL. Antes
     // solo se cambiaba un índice interno y, estando en el detalle o en el
@@ -171,7 +141,7 @@ class _EmpresaShellScreenState extends ConsumerState<EmpresaShellScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.sizeOf(context).width >= 840;
+    final esCompacto = Breakpoints.deContexto(context) == TipoPantalla.compacto;
     final pendientes = ref.watch(_pendientesProvider);
     // Pestaña activa según la URL (ver [_indiceRuta]).
     final indice = _indiceRuta;
@@ -180,7 +150,16 @@ class _EmpresaShellScreenState extends ConsumerState<EmpresaShellScreen> {
       backgroundColor: AppColors.cream,
       body: Column(
         children: [
-          if (isDesktop)
+          if (esCompacto)
+            const BarraSuperiorCompacta()
+          else
+            // Solo se monta la pestaña activa: las otras no hacen peticiones ni
+            // reconstruyen widgets mientras no se usan.
+            //
+            // Sin `PageStorage`: antes creaba un `PageStorageBucket` nuevo en
+            // cada rebuild y la pantalla activa perdía su estado (scroll,
+            // controladores) cada vez que el shell se reconstruía al cargar el
+            // contador de pendientes.
             SafeArea(
               bottom: false,
               child: Row(
@@ -190,7 +169,6 @@ class _EmpresaShellScreenState extends ConsumerState<EmpresaShellScreen> {
                       destinations: _destinations,
                       currentIndex: indice,
                       onDestinationSelected: _onSelect,
-                      isLoggedIn: true,
                       // El punto naranja en "Mis retos" con el contador.
                       badgeIndex: 1,
                       badgeCount: pendientes,
@@ -204,25 +182,18 @@ class _EmpresaShellScreenState extends ConsumerState<EmpresaShellScreen> {
                 ],
               ),
             ),
-          // Solo se monta la pestaña activa: las otras no hacen peticiones ni
-          // reconstruyen widgets mientras no se usan.
-          //
-          // Sin `PageStorage`: antes creaba un `PageStorageBucket` nuevo en
-          // cada rebuild y la pantalla activa perdía su estado (scroll,
-          // controladores) cada vez que el shell se reconstruía al cargar el
-          // contador de pendientes.
           Expanded(child: _pantallaActiva()),
         ],
       ),
-      bottomNavigationBar: isDesktop
-          ? null
-          : AdaptiveNav(
+      bottomNavigationBar: esCompacto
+          ? NavInferior(
               destinations: _destinations,
               currentIndex: indice,
               onDestinationSelected: _onSelect,
               badgeIndex: 1,
               badgeCount: pendientes,
-            ),
+            )
+          : null,
     );
   }
 }

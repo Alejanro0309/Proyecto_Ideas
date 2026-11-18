@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import 'menu_cuenta.dart';
 import 'rumbo_logo.dart';
 
-/// Destinos de la navegación adaptativa del estudiante.
+/// Destinos de la navegación adaptativa.
 class AdaptiveNavDestination {
   const AdaptiveNavDestination({
     required this.label,
@@ -15,78 +16,22 @@ class AdaptiveNavDestination {
   final String path;
 }
 
-/// Barra superior en pantallas anchas, `NavigationBar` inferior en móvil.
+/// Barra SUPERIOR (tableta y escritorio): logo, destinos y menú de cuenta.
 ///
-/// La pestaña activa se marca con una píldora beige (`yellowSoft`).
+/// En compacto se usan [BarraSuperiorCompacta] + [NavInferior].
 class AdaptiveNav extends StatelessWidget {
   const AdaptiveNav({
     super.key,
     required this.destinations,
     required this.currentIndex,
     required this.onDestinationSelected,
-    this.isLoggedIn = false,
-    this.onCerrarSesion,
     this.badgeIndex,
     this.badgeCount = 0,
   });
+
   final List<AdaptiveNavDestination> destinations;
   final int currentIndex;
   final ValueChanged<int> onDestinationSelected;
-  final bool isLoggedIn;
-
-  /// Acción del botón rojizo de cerrar sesión. Si es null y [isLoggedIn] es
-  /// true, se usa `onDestinationSelected(-1)` (compatible con el panel).
-  final VoidCallback? onCerrarSesion;
-
-  /// Índice de la pestaña que lleva el punto/contador naranja.
-  final int? badgeIndex;
-
-  /// Valor del contador naranja. 0 lo oculta.
-  final int badgeCount;
-
-  static const double breakpoint = 840;
-
-  @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-
-    if (width >= breakpoint) {
-      return _TopBar(
-        destinations: destinations,
-        currentIndex: currentIndex,
-        onDestinationSelected: onDestinationSelected,
-        isLoggedIn: isLoggedIn,
-        onCerrarSesion: onCerrarSesion,
-        badgeIndex: badgeIndex,
-        badgeCount: badgeCount,
-      );
-    }
-
-    return _BottomBar(
-      destinations: destinations,
-      currentIndex: currentIndex,
-      onDestinationSelected: onDestinationSelected,
-      badgeIndex: badgeIndex,
-      badgeCount: badgeCount,
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({
-    required this.destinations,
-    required this.currentIndex,
-    required this.onDestinationSelected,
-    required this.isLoggedIn,
-    this.onCerrarSesion,
-    this.badgeIndex,
-    this.badgeCount = 0,
-  });
-  final List<AdaptiveNavDestination> destinations;
-  final int currentIndex;
-  final ValueChanged<int> onDestinationSelected;
-  final bool isLoggedIn;
-  final VoidCallback? onCerrarSesion;
   final int? badgeIndex;
   final int badgeCount;
 
@@ -123,26 +68,7 @@ class _TopBar extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (isLoggedIn)
-                  _BotonCerrarSesion(
-                    onPressed:
-                        onCerrarSesion ?? () => onDestinationSelected(-1),
-                  )
-                else
-                  TextButton(
-                    onPressed: () => onDestinationSelected(-1),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.navy900,
-                      backgroundColor: AppColors.navy900,
-                      disabledForegroundColor: AppColors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 10,
-                      ),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: const Text('Ingresar'),
-                  ),
+                const MenuCuenta(),
               ],
             ),
           ),
@@ -152,34 +78,30 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// Botón de "Cerrar sesión": discreto (icono + texto gris), con confirmación.
-///
-/// Antes era un botón rojo muy llamativo; el shell ya pide confirmación antes
-/// de cerrar, así que aquí solo hace falta que no compita con los CTAs.
-class _BotonCerrarSesion extends StatelessWidget {
-
-  const _BotonCerrarSesion({required this.onPressed});
-  final VoidCallback onPressed;
+/// Barra superior para compacto: logo a la izquierda y menú de cuenta a la
+/// derecha. Los destinos van en [NavInferior].
+class BarraSuperiorCompacta extends StatelessWidget {
+  const BarraSuperiorCompacta({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Cerrar sesión',
-      button: true,
-      child: Tooltip(
-        message: 'Cerrar sesión',
-        child: TextButton.icon(
-          onPressed: onPressed,
-          style: TextButton.styleFrom(
-            foregroundColor: AppColors.inkMuted,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            minimumSize: const Size(48, 48),
-            shape: const StadiumBorder(),
-          ),
-          icon: const Icon(Icons.logout_rounded, size: 18),
-          label: const Text(
-            'Cerrar sesión',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.cream,
+        border: Border(bottom: BorderSide(color: AppColors.line)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 56,
+          child: Row(
+            children: [
+              const SizedBox(width: 16),
+              const RumboLogo(pill: true),
+              const Spacer(),
+              const MenuCuenta(),
+              const SizedBox(width: 8),
+            ],
           ),
         ),
       ),
@@ -187,8 +109,79 @@ class _BotonCerrarSesion extends StatelessWidget {
   }
 }
 
-class _NavPill extends StatelessWidget {
+/// Barra INFERIOR (compacto): los 4 destinos del rol.
+class NavInferior extends StatelessWidget {
+  const NavInferior({
+    super.key,
+    required this.destinations,
+    required this.currentIndex,
+    required this.onDestinationSelected,
+    this.badgeIndex,
+    this.badgeCount = 0,
+  });
 
+  final List<AdaptiveNavDestination> destinations;
+  final int currentIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final int? badgeIndex;
+  final int badgeCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return NavigationBar(
+      backgroundColor: AppColors.white,
+      indicatorColor: AppColors.yellowSoft,
+      surfaceTintColor: AppColors.white,
+      elevation: 0,
+      height: 68,
+      selectedIndex: currentIndex,
+      onDestinationSelected: onDestinationSelected,
+      destinations: [
+        for (var i = 0; i < destinations.length; i++)
+          NavigationDestination(
+            icon: _icono(destinations[i], false, i),
+            selectedIcon: _icono(destinations[i], true, i),
+            label: destinations[i].label,
+          ),
+      ],
+    );
+  }
+
+  Widget _icono(AdaptiveNavDestination d, bool seleccionado, int i) {
+    final icon = Icon(
+      d.icon,
+      color: seleccionado ? AppColors.navy900 : AppColors.inkMuted,
+    );
+    if (badgeIndex != i || badgeCount <= 0) return icon;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        icon,
+        Positioned(
+          right: -6,
+          top: -4,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+            decoration: BoxDecoration(
+              color: AppColors.orange,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '$badgeCount',
+              style: const TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _NavPill extends StatelessWidget {
   const _NavPill({
     required this.destination,
     required this.selected,
@@ -210,6 +203,7 @@ class _NavPill extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: selected ? AppColors.yellowSoft : Colors.transparent,
@@ -237,8 +231,6 @@ class _NavPill extends StatelessWidget {
               ),
               if (badge) ...[
                 const SizedBox(width: 6),
-                // Contador naranja con el número (candidatos + entregas por
-                // revisar). No solo un punto: el número informa.
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -247,7 +239,7 @@ class _NavPill extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    '${badgeCount}',
+                    '$badgeCount',
                     style: const TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
@@ -260,42 +252,6 @@ class _NavPill extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _BottomBar extends StatelessWidget {
-  const _BottomBar({
-    required this.destinations,
-    required this.currentIndex,
-    required this.onDestinationSelected,
-    this.badgeIndex,
-    this.badgeCount = 0,
-  });
-  final List<AdaptiveNavDestination> destinations;
-  final int currentIndex;
-  final ValueChanged<int> onDestinationSelected;
-  final int? badgeIndex;
-  final int badgeCount;
-
-  @override
-  Widget build(BuildContext context) {
-    return NavigationBar(
-      backgroundColor: AppColors.white,
-      indicatorColor: AppColors.yellowSoft,
-      surfaceTintColor: AppColors.white,
-      elevation: 0,
-      height: 68,
-      selectedIndex: currentIndex,
-      onDestinationSelected: onDestinationSelected,
-      destinations: [
-        for (final d in destinations)
-          NavigationDestination(
-            icon: Icon(d.icon, color: AppColors.inkMuted),
-            selectedIcon: Icon(d.icon, color: AppColors.navy900),
-            label: d.label,
-          ),
-      ],
     );
   }
 }

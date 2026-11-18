@@ -78,7 +78,7 @@ void main() {
     expect(ex, isNull);
     expect(find.text('Retos recomendados'), findsOneWidget);
     expect(find.text('Mis retos activos'), findsOneWidget);
-    expect(find.text('Cerrar sesión'), findsOneWidget);
+    expect(find.byTooltip('Cuenta'), findsOneWidget);
   });
 
   testWidgets('App completa: navegar a /retos muestra explorar retos',
