@@ -66,48 +66,50 @@ class _LandingScreenState extends State<LandingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.cream,
-      body: CustomScrollView(
-        controller: _scrollController,
-        slivers: [
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: LandingTopNav(
-              scrollController: _scrollController,
-              destinations: _navDestinations,
-              onNavTap: (index) {
-                if (index == 2) {
-                  _goToSection(_comoFuncionaKey);
-                } else {
-                  context.go(AppRoutes.login);
-                }
-              },
-              logo: const RumboLogo(pill: true),
+      body: SafeArea(
+        child: CustomScrollView(
+          controller: _scrollController,
+          slivers: [
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: LandingTopNav(
+                scrollController: _scrollController,
+                destinations: _navDestinations,
+                onNavTap: (index) {
+                  if (index == 2) {
+                    _goToSection(_comoFuncionaKey);
+                  } else {
+                    context.go(AppRoutes.login);
+                  }
+                },
+                logo: const RumboLogo(pill: true),
+              ),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: Column(
-              children: [
-                HeroSection(
-                  onEstudianteTap: () => context.go(AppRoutes.login),
-                  onEmpresaTap: () => context.go(AppRoutes.login),
-                ),
-                RoleCardsSection(
-                  sectionKey: _rolesKey,
-                  onVerRetos: () => context.go(AppRoutes.login),
-                  onPublicarReto: () => context.go(AppRoutes.login),
-                ),
-                RetosRecientesSection(sectionKey: _retosKey),
-                ComoFuncionaSection(sectionKey: _comoFuncionaKey),
-                const PlanesSection(),
-                FinalCtaBanner(
-                  onEstudianteTap: () => context.go(AppRoutes.login),
-                  onEmpresaTap: () => context.go(AppRoutes.login),
-                ),
-                const LandingFooter(),
-              ],
+            SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  HeroSection(
+                    onEstudianteTap: () => context.go(AppRoutes.login),
+                    onEmpresaTap: () => context.go(AppRoutes.login),
+                  ),
+                  RoleCardsSection(
+                    sectionKey: _rolesKey,
+                    onVerRetos: () => context.go(AppRoutes.login),
+                    onPublicarReto: () => context.go(AppRoutes.login),
+                  ),
+                  RetosRecientesSection(sectionKey: _retosKey),
+                  ComoFuncionaSection(sectionKey: _comoFuncionaKey),
+                  const PlanesSection(),
+                  FinalCtaBanner(
+                    onEstudianteTap: () => context.go(AppRoutes.login),
+                    onEmpresaTap: () => context.go(AppRoutes.login),
+                  ),
+                  const LandingFooter(),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

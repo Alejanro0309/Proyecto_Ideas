@@ -38,8 +38,8 @@ class _EmpresaRetosScreenState extends ConsumerState<EmpresaRetosScreen> {
     // la lista filtrada. Se aplica una sola vez al llegar.
     final goRouter = GoRouter.maybeOf(context);
     if (goRouter == null) return;
-    final pedido = goRouter.routerDelegate.currentConfiguration.uri
-        .queryParameters['filtro'];
+    final pedido = goRouter
+        .routerDelegate.currentConfiguration.uri.queryParameters['filtro'];
     if (pedido != null && _filtros.contains(pedido) && pedido != _filtro) {
       _filtro = pedido;
     }
@@ -49,7 +49,8 @@ class _EmpresaRetosScreenState extends ConsumerState<EmpresaRetosScreen> {
   Widget build(BuildContext context) {
     escucharRealtime(ref, (e) {
       if (esEventoDeRetos(e)) {
-        ref.read(empresaRetosControllerProvider.notifier)
+        ref
+            .read(empresaRetosControllerProvider.notifier)
             .cargar(silenciosa: true);
       }
     });
@@ -249,14 +250,13 @@ class _RetoEmpresaCard extends ConsumerWidget {
             style: const TextStyle(fontSize: 12, color: AppColors.inkMuted),
           ),
           const SizedBox(height: 12),
-          Row(
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
             children: [
               _Metrica(icono: Icons.group, valor: reto.candidatosPendientes),
-              const SizedBox(width: 16),
               _Metrica(icono: Icons.play_arrow, valor: reto.enCurso),
-              const SizedBox(width: 16),
               _Metrica(icono: Icons.hourglass_bottom, valor: reto.enRevision),
-              const SizedBox(width: 16),
               _Metrica(icono: Icons.check, valor: reto.completados),
             ],
           ),
@@ -426,11 +426,7 @@ class _BadgeEstado extends StatelessWidget {
         ),
       // Con completados: verde "Completado". Sin ellos: gris "Cerrado".
       EstadoVisibleReto.cerrado => reto.esCompletado
-          ? (
-              const Color(0xFFDCFCE7),
-              const Color(0xFF15803D),
-              'Completado'
-            )
+          ? (const Color(0xFFDCFCE7), const Color(0xFF15803D), 'Completado')
           : (const Color(0xFF404040), Colors.white, 'Cerrado'),
     };
 

@@ -269,7 +269,6 @@ class _ExplorarRetosScreenState extends ConsumerState<ExplorarRetosScreen> {
 
 /// Recuadro de borde punteado con el texto centrado.
 class _CajaPunteada extends StatelessWidget {
-
   const _CajaPunteada({required this.texto});
   final String texto;
 
@@ -300,7 +299,6 @@ class _CajaPunteada extends StatelessWidget {
 
 /// Fila de chips con los filtros aplicados y el botón "Limpiar filtros".
 class _FiltrosActivosRow extends StatelessWidget {
-
   const _FiltrosActivosRow({required this.state, required this.controller});
   final RetosState state;
   final RetosController controller;
@@ -362,7 +360,7 @@ class _FiltrosActivosRow extends StatelessWidget {
           label: const Text('Limpiar filtros'),
           style: TextButton.styleFrom(
             foregroundColor: AppColors.orangeText,
-            minimumSize: const Size(0, 40),
+            minimumSize: const Size(0, 48),
           ),
         ),
       ],

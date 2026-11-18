@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 
 import '../../widgets/rumbo_button.dart';
-class FinalCtaBanner extends StatelessWidget {
 
+class FinalCtaBanner extends StatelessWidget {
   const FinalCtaBanner({
     super.key,
     required this.onEstudianteTap,
@@ -27,7 +27,7 @@ class FinalCtaBanner extends StatelessWidget {
             vertical: 40,
           ),
           child: Container(
-            padding: const EdgeInsets.all(48),
+            padding: EdgeInsets.all(isDesktop ? 48 : 24),
             decoration: BoxDecoration(
               color: AppColors.navy900,
               borderRadius: BorderRadius.circular(24),
@@ -96,4 +96,3 @@ class FinalCtaBanner extends StatelessWidget {
 }
 
 /// Pie de la landing.
-

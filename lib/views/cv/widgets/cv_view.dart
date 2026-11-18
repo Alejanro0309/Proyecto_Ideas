@@ -269,7 +269,8 @@ class _Resumen extends StatelessWidget {
 }
 
 class _Dato extends StatelessWidget {
-  const _Dato({required this.valor, required this.etiqueta, this.estrella = false});
+  const _Dato(
+      {required this.valor, required this.etiqueta, this.estrella = false});
 
   final String valor;
   final String etiqueta;
@@ -456,26 +457,32 @@ class _LogroItem extends StatelessWidget {
               children: [
                 const Icon(Icons.qr_code_2, size: 18, color: AppColors.navy900),
                 const SizedBox(width: 8),
-                Text(
-                  logro.codigo,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1,
-                    color: AppColors.navy900,
+                Expanded(
+                  child: Text(
+                    logro.codigo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1,
+                      color: AppColors.navy900,
+                    ),
                   ),
                 ),
-                const Spacer(),
-                if (logro.duracionDias != null)
+                if (logro.duracionDias != null) ...[
+                  const SizedBox(width: 8),
                   Text(
                     '${logro.duracionDias} días',
                     style: const TextStyle(
                         fontSize: 12, color: AppColors.inkMuted),
                   ),
-                const SizedBox(width: 12),
+                ],
+                const SizedBox(width: 8),
                 TextButton(
-                  onPressed: () =>
-                      onVerificar != null ? onVerificar!(logro.codigo) : context.push('/verificar/${logro.codigo}'),
+                  onPressed: () => onVerificar != null
+                      ? onVerificar!(logro.codigo)
+                      : context.push('/verificar/${logro.codigo}'),
                   child: const Text('Verificar'),
                 ),
               ],

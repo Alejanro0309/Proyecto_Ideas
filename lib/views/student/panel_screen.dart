@@ -288,7 +288,7 @@ class _Postulaciones extends ConsumerWidget {
                     OutlinedButton(
                       onPressed: () => context.go('/retos/${p.retoId}'),
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 36),
+                        minimumSize: const Size(0, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         shape: const StadiumBorder(),
                       ),
@@ -304,7 +304,6 @@ class _Postulaciones extends ConsumerWidget {
 }
 
 class _BadgePostulacion extends StatelessWidget {
-
   const _BadgePostulacion({required this.estado});
   final String estado;
 
@@ -334,7 +333,6 @@ class _BadgePostulacion extends StatelessWidget {
 
 /// Recuadro de borde punteado con texto centrado (estados vacíos).
 class _CajaPunteada extends StatelessWidget {
-
   const _CajaPunteada({required this.texto});
   final String texto;
 
@@ -348,7 +346,8 @@ class _CajaPunteada extends StatelessWidget {
       ),
       child: Container(
         width: double.infinity,
-        height: 100,
+        constraints: const BoxConstraints(minHeight: 100),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         alignment: Alignment.center,
         child: Text(
           texto,
@@ -362,7 +361,6 @@ class _CajaPunteada extends StatelessWidget {
 
 /// Barra inferior de navegación del estudiante.
 class StudentNav extends StatelessWidget {
-
   const StudentNav({
     super.key,
     required this.currentIndex,
@@ -439,7 +437,6 @@ class PerfilCompletoChip extends StatelessWidget {
 ///
 /// Se usa en el `showModalBottomSheet` de "Completar perfil".
 class ProfileStepsSheet extends StatelessWidget {
-
   const ProfileStepsSheet({
     super.key,
     required this.carnetVerificado,

@@ -148,7 +148,8 @@ class _AuthCardState extends ConsumerState<AuthCard> {
     try {
       final auth = ref.read(authServiceProvider);
       final user = auth.currentUser ??
-          (await ref.read(supabaseAuthStateProvider.future)
+          (await ref
+                  .read(supabaseAuthStateProvider.future)
                   .timeout(const Duration(seconds: 8)))
               ?.session
               ?.user;
@@ -472,12 +473,16 @@ class _AuthCardState extends ConsumerState<AuthCard> {
                         baseline: TextBaseline.alphabetic,
                         child: GestureDetector(
                           onTap: widget.onToggleMode,
-                          child: Text(
-                            widget.isRegisterMode ? 'Ingresa' : 'Regístrate',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.orangeText,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 10),
+                            child: Text(
+                              widget.isRegisterMode ? 'Ingresa' : 'Regístrate',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.orangeText,
+                              ),
                             ),
                           ),
                         ),
@@ -752,7 +757,6 @@ class _GoogleLogoPainter extends CustomPainter {
 
 /// Campo de fecha de nacimiento con selector de calendario.
 class _FechaNacimientoField extends StatelessWidget {
-
   const _FechaNacimientoField({required this.fecha, required this.onChanged});
   final DateTime? fecha;
   final ValueChanged<DateTime?> onChanged;

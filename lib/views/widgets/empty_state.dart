@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// Estado vacío con borde punteado, icono, texto y botón opcional.
 class EmptyState extends StatelessWidget {
@@ -24,7 +25,9 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(40),
+      padding: EdgeInsets.all(
+        Breakpoints.deContexto(context) == TipoPantalla.compacto ? 24 : 40,
+      ),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(16),

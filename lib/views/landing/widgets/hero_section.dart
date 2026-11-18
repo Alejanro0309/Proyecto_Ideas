@@ -7,7 +7,6 @@ import '../../widgets/rumbo_button.dart';
 
 /// Hero de la landing: texto a la izquierda, tarjetas de muestra a la derecha.
 class HeroSection extends StatelessWidget {
-
   const HeroSection({
     super.key,
     required this.onEstudianteTap,
@@ -71,7 +70,6 @@ class HeroSection extends StatelessWidget {
 }
 
 class _HeroText extends StatelessWidget {
-
   const _HeroText({
     required this.onEstudianteTap,
     required this.onEmpresaTap,
@@ -205,12 +203,16 @@ class _TrustRow extends StatelessWidget {
                 color: AppColors.orange,
               ),
               const SizedBox(width: 6),
-              Text(
-                item,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.navy900,
+              Flexible(
+                child: Text(
+                  item,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.navy900,
+                  ),
                 ),
               ),
             ],
@@ -258,7 +260,6 @@ class _SampleCards extends StatelessWidget {
 }
 
 class _SampleRetoCard extends StatelessWidget {
-
   const _SampleRetoCard({this.alternate = false});
   final bool alternate;
 

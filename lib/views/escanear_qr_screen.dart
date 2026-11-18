@@ -120,7 +120,8 @@ class _EscanearQrScreenState extends ConsumerState<EscanearQrScreen>
   }
 
   _EstadoCamara _estadoDeError(MobileScannerErrorCode? code) => switch (code) {
-        MobileScannerErrorCode.permissionDenied => _EstadoCamara.permisoDenegado,
+        MobileScannerErrorCode.permissionDenied =>
+          _EstadoCamara.permisoDenegado,
         MobileScannerErrorCode.unsupported => _EstadoCamara.sinCamara,
         _ => _EstadoCamara.error,
       };
@@ -146,7 +147,8 @@ class _EscanearQrScreenState extends ConsumerState<EscanearQrScreen>
       }
       setState(() => _estado = _EstadoCamara.listo);
     } on TimeoutException {
-      debugPrint('[escanear-qr] la cámara no respondió en ${kTimeoutCamara.inSeconds} s');
+      debugPrint(
+          '[escanear-qr] la cámara no respondió en ${kTimeoutCamara.inSeconds} s');
       if (!mounted) return;
       await controller.stop().catchError((_) {});
       setState(() => _estado = _EstadoCamara.tiempoAgotado);
@@ -281,15 +283,22 @@ class _EscanearQrScreenState extends ConsumerState<EscanearQrScreen>
               ),
             ),
             // Marco visual. En web `scanWindow` no funciona: es decoración.
-            Center(
-              child: Container(
-                width: 260,
-                height: 260,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.orange, width: 3),
-                ),
-              ),
+            LayoutBuilder(
+              builder: (context, c) {
+                final lado = c.maxHeight.isFinite
+                    ? c.maxHeight.clamp(120.0, 260.0)
+                    : 260.0;
+                return Center(
+                  child: Container(
+                    width: lado,
+                    height: lado,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.orange, width: 3),
+                    ),
+                  ),
+                );
+              },
             ),
           ],
         );
@@ -318,8 +327,8 @@ class _EscanearQrScreenState extends ConsumerState<EscanearQrScreen>
   }
 
   Widget _panelInferior() {
-    final esError = _estado != _EstadoCamara.listo &&
-        _estado != _EstadoCamara.iniciando;
+    final esError =
+        _estado != _EstadoCamara.listo && _estado != _EstadoCamara.iniciando;
 
     return Container(
       width: double.infinity,

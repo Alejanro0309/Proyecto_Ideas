@@ -29,7 +29,7 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -180,7 +180,7 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
 
-            const Spacer(),
+            const SizedBox(height: 32),
 
             // ─── Cerrar sesión ─────────────────────────────────
             TextButton.icon(

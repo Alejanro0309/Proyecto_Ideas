@@ -33,8 +33,7 @@ class _VerificarLogroScreenState extends ConsumerState<VerificarLogroScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state =
-        ref.watch(verificarLogroControllerProvider(widget.codigo));
+    final state = ref.watch(verificarLogroControllerProvider(widget.codigo));
 
     return Scaffold(
       backgroundColor: AppColors.cream,
@@ -63,7 +62,8 @@ class _VerificarLogroScreenState extends ConsumerState<VerificarLogroScreen> {
                 child: switch (state) {
                   VerificarLogroState(isLoading: true) => const _Esqueleto(),
                   VerificarLogroState(errorDeRed: true) => const _ErrorRed(),
-                  VerificarLogroState(noDisponible: true) => const _NoDisponible(),
+                  VerificarLogroState(noDisponible: true) =>
+                    const _NoDisponible(),
                   _ => _Exito(datos: state.datos ?? const {}),
                 },
               ),
@@ -138,8 +138,7 @@ class _Exito extends StatelessWidget {
     final nombreCrudo = ((datos['estudiante'] as String?) ?? '').trim();
     final estudiante = nombreCrudo.isEmpty ? 'Estudiante' : nombreCrudo;
     final calificacion = (datos['calificacion'] as num?)?.toInt();
-    final fecha = DateTime.tryParse(
-        (datos['completado_en'] as String?) ?? '');
+    final fecha = DateTime.tryParse((datos['completado_en'] as String?) ?? '');
 
     return Column(
       children: [
@@ -181,7 +180,8 @@ class _Exito extends StatelessWidget {
               _Fila(etiqueta: 'Reto', valor: reto),
               _Fila(etiqueta: 'Empresa', valor: empresa),
               _Fila(etiqueta: 'Estudiante', valor: estudiante),
-              if (fecha != null) _Fila(etiqueta: 'Fecha', valor: FechaEs.formatoCorto(fecha)),
+              if (fecha != null)
+                _Fila(etiqueta: 'Fecha', valor: FechaEs.formatoCorto(fecha)),
               if (calificacion != null)
                 _Fila(
                   etiqueta: 'Calificación',
@@ -209,8 +209,8 @@ class _Fila extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 110,
+          Expanded(
+            flex: 2,
             child: Text(
               etiqueta,
               style: const TextStyle(
@@ -220,7 +220,9 @@ class _Fila extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(width: 12),
           Expanded(
+            flex: 3,
             child: Text(
               valor,
               style: const TextStyle(

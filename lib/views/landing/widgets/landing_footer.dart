@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
-
+import '../../../core/theme/breakpoints.dart';
 
 class LandingFooter extends StatelessWidget {
   const LandingFooter({super.key});
@@ -16,7 +16,8 @@ class LandingFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 720;
+    // Un solo punto de verdad: el pie en una sola fila solo en escritorio.
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
 
     return Container(
       width: double.infinity,
@@ -30,7 +31,9 @@ class LandingFooter extends StatelessWidget {
             child: Column(
               children: [
                 if (isDesktop)
-                  Row(
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const Text(
                         'RUMBO',
@@ -40,14 +43,13 @@ class LandingFooter extends StatelessWidget {
                           color: AppColors.navy900,
                         ),
                       ),
-                      const Spacer(),
                       for (final link in _links)
                         TextButton(
                           onPressed: () {},
                           style: TextButton.styleFrom(
                             foregroundColor: AppColors.inkMuted,
                             textStyle: const TextStyle(fontSize: 13),
-                            minimumSize: const Size(0, 44),
+                            minimumSize: const Size(0, 48),
                           ),
                           child: Text(link),
                         ),
@@ -74,7 +76,7 @@ class LandingFooter extends StatelessWidget {
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.inkMuted,
                                 textStyle: const TextStyle(fontSize: 13),
-                                minimumSize: const Size(0, 44),
+                                minimumSize: const Size(0, 48),
                               ),
                               child: Text(link),
                             ),
@@ -100,4 +102,3 @@ class LandingFooter extends StatelessWidget {
     );
   }
 }
-

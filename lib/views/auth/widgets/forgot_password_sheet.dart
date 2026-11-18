@@ -54,112 +54,114 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
     final state = ref.watch(authControllerProvider);
     final isLoading = state.status == AuthStatus.loading;
 
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 24,
-        right: 24,
-        top: 24,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.lock_reset, color: AppColors.orange, size: 24),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'Recuperar contraseña',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.navy900,
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close_rounded),
-                onPressed: () => Navigator.pop(context),
-                tooltip: 'Cerrar',
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (_done) ...[
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.successBg.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Column(
-                children: [
-                  Icon(Icons.mark_email_read_outlined,
-                      color: AppColors.success, size: 36),
-                  SizedBox(height: 10),
-                  Text(
-                    'Revisa tu correo',
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          left: 24,
+          right: 24,
+          top: 24,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.lock_reset, color: AppColors.orange, size: 24),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Recuperar contraseña',
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
                       color: AppColors.navy900,
                     ),
                   ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Te enviamos un enlace para restablecer tu contraseña.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.inkMuted,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => Navigator.pop(context),
+                  tooltip: 'Cerrar',
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (_done) ...[
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.successBg.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Column(
+                  children: [
+                    Icon(Icons.mark_email_read_outlined,
+                        color: AppColors.success, size: 36),
+                    SizedBox(height: 10),
+                    Text(
+                      'Revisa tu correo',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navy900,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-          ] else ...[
-            const Text(
-              'Escribe tu correo universitario y te enviaremos un enlace.',
-              style: TextStyle(fontSize: 14, color: AppColors.inkMuted),
-            ),
-            const SizedBox(height: 16),
-            Form(
-              key: _formKey,
-              child: TextFormField(
-                controller: _emailCtrl,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.email],
-                onFieldSubmitted: (_) => _send(),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) {
-                    return 'Escribe un correo válido';
-                  }
-                  if (!v
-                      .trim()
-                      .toLowerCase()
-                      .endsWith(AppConstants.emailSuffix)) {
-                    return 'Usa tu correo universitario '
-                        '(${AppConstants.emailSuffix})';
-                  }
-                  return null;
-                },
-                decoration: const InputDecoration(
-                  labelText: 'Correo universitario',
-                  prefixIcon: Icon(Icons.email_outlined),
+                    SizedBox(height: 4),
+                    Text(
+                      'Te enviamos un enlace para restablecer tu contraseña.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.inkMuted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            RumboButton.primary(
-              label: 'Enviar enlace',
-              isLoading: isLoading,
-              onPressed: _send,
-            ),
+            ] else ...[
+              const Text(
+                'Escribe tu correo universitario y te enviaremos un enlace.',
+                style: TextStyle(fontSize: 14, color: AppColors.inkMuted),
+              ),
+              const SizedBox(height: 16),
+              Form(
+                key: _formKey,
+                child: TextFormField(
+                  controller: _emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.email],
+                  onFieldSubmitted: (_) => _send(),
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Escribe un correo válido';
+                    }
+                    if (!v
+                        .trim()
+                        .toLowerCase()
+                        .endsWith(AppConstants.emailSuffix)) {
+                      return 'Usa tu correo universitario '
+                          '(${AppConstants.emailSuffix})';
+                    }
+                    return null;
+                  },
+                  decoration: const InputDecoration(
+                    labelText: 'Correo universitario',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              RumboButton.primary(
+                label: 'Enviar enlace',
+                isLoading: isLoading,
+                onPressed: _send,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

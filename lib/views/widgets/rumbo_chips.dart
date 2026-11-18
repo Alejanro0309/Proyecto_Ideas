@@ -81,8 +81,7 @@ class SkillChip extends StatelessWidget {
         color: AppColors.navy900,
       ),
       showCheckmark: false,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
     );
   }
 }

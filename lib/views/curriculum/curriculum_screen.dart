@@ -242,14 +242,14 @@ class _Resumen extends ConsumerWidget {
         const SizedBox(height: 16),
         RumboCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-          child: Row(
+          child: Wrap(
+            spacing: 20,
+            runSpacing: 12,
             children: [
               _Dato(
                   valor: '${vista.logrosVisibles}',
                   etiqueta: 'retos completados'),
-              const SizedBox(width: 12),
               _Dato(valor: '$empresas', etiqueta: 'empresas'),
-              const SizedBox(width: 12),
               _Dato(
                 valor: vista.calificacionPromedio == null
                     ? '—'
@@ -360,8 +360,7 @@ class _MisLogros extends ConsumerWidget {
           EmptyState(
             icono: Icons.emoji_events_outlined,
             texto: 'Aún no tienes logros verificados',
-            subtitulo:
-                'Completa tu primer reto para empezar tu currículum.',
+            subtitulo: 'Completa tu primer reto para empezar tu currículum.',
             boton: RumboButton.primary(
               label: 'Explorar retos',
               icon: Icons.search,
@@ -555,8 +554,7 @@ class _TarjetaQr extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(
                 AppConfig.cvUrl(token),
-                style:
-                    const TextStyle(fontSize: 11, color: AppColors.inkMuted),
+                style: const TextStyle(fontSize: 11, color: AppColors.inkMuted),
               ),
             ],
             const SizedBox(height: 16),
@@ -665,8 +663,7 @@ class _TarjetaQr extends ConsumerWidget {
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('¿Generar un enlace nuevo?'),
-        content:
-            const Text('Los QR que ya compartiste dejarán de funcionar.'),
+        content: const Text('Los QR que ya compartiste dejarán de funcionar.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(d, false),
@@ -678,9 +675,8 @@ class _TarjetaQr extends ConsumerWidget {
       ),
     );
     if (ok != true) return;
-    final error = await ref
-        .read(miCurriculoControllerProvider.notifier)
-        .regenerarToken();
+    final error =
+        await ref.read(miCurriculoControllerProvider.notifier).regenerarToken();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -807,7 +803,7 @@ class _BotonAccion extends StatelessWidget {
       label: Text(texto),
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.navy900,
-        minimumSize: const Size(0, 40),
+        minimumSize: const Size(0, 48),
         textStyle: const TextStyle(fontSize: 13),
       ),
     );
@@ -839,8 +835,7 @@ class _DialogoActivarState extends State<_DialogoActivar> {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                child:
-                    CvView(datos: widget.vistaPrevia, esVistaPrevia: true),
+                child: CvView(datos: widget.vistaPrevia, esVistaPrevia: true),
               ),
             ),
             const Divider(),

@@ -26,7 +26,8 @@ class EmpresaPanelScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     escucharRealtime(ref, (e) {
       if (esEventoDeRetos(e)) {
-        ref.read(empresaRetosControllerProvider.notifier)
+        ref
+            .read(empresaRetosControllerProvider.notifier)
             .cargar(silenciosa: true);
       }
     });
@@ -74,7 +75,8 @@ class EmpresaPanelScreen extends ConsumerWidget {
                       builder: (context, constraints) {
                         const espacio = 16.0;
                         final anchoTarjeta =
-                            (constraints.maxWidth - espacio * (cols - 1)) / cols;
+                            (constraints.maxWidth - espacio * (cols - 1)) /
+                                cols;
                         return Wrap(
                           spacing: espacio,
                           runSpacing: espacio,
@@ -109,8 +111,7 @@ class EmpresaPanelScreen extends ConsumerWidget {
                         boton: RumboButton.primary(
                           label: 'Crear mi primer reto',
                           icon: Icons.add,
-                          onPressed: () =>
-                              context.go('/empresa/retos/nuevo'),
+                          onPressed: () => context.go('/empresa/retos/nuevo'),
                         ),
                       )
                     else ...[
@@ -215,7 +216,6 @@ class EmpresaPanelScreen extends ConsumerWidget {
 
 /// Encabezado con saludo, subtítulo y acciones.
 class _Encabezado extends StatelessWidget {
-
   const _Encabezado({required this.nombre});
   final String nombre;
 
@@ -264,7 +264,6 @@ class _Encabezado extends StatelessWidget {
 /// Tarjeta de contador: chip circular con el icono, número grande animado y
 /// etiqueta. Toda la tarjeta es tocable.
 class _StatCard extends StatelessWidget {
-
   const _StatCard({
     required this.numero,
     required this.etiqueta,
@@ -344,7 +343,6 @@ class _StatCard extends StatelessWidget {
 
 /// Número que anima de 0 al valor en 600 ms.
 class _NumeroAnimado extends StatelessWidget {
-
   const _NumeroAnimado({required this.valor, required this.style});
   final int valor;
   final TextStyle style;
@@ -355,7 +353,8 @@ class _NumeroAnimado extends StatelessWidget {
 
     return TweenAnimationBuilder<int>(
       tween: IntTween(begin: 0, end: valor),
-      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 600),
+      duration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 600),
       curve: Curves.easeOutCubic,
       builder: (context, v, _) => Text('$v', style: style),
     );
@@ -374,7 +373,8 @@ class _AvisoPerfil extends ConsumerWidget {
 
     final logo = ref.watch(logoEmpresaProvider);
     final faltan = <String>[];
-    if ((perfil.tipoEmpresa ?? '').trim().isEmpty) faltan.add('tipo de empresa');
+    if ((perfil.tipoEmpresa ?? '').trim().isEmpty)
+      faltan.add('tipo de empresa');
     if ((perfil.telefono ?? '').trim().isEmpty) faltan.add('teléfono');
     if (!logo.tieneLogo) faltan.add('logo');
     if (faltan.isEmpty) return const SizedBox.shrink();
@@ -422,7 +422,6 @@ class _AvisoPerfil extends ConsumerWidget {
 
 /// Esqueletos de las tarjetas de contador (shimmer suave).
 class _EsqueletosContadores extends StatelessWidget {
-
   const _EsqueletosContadores({required this.cols});
   final int cols;
 
@@ -431,7 +430,8 @@ class _EsqueletosContadores extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         const espacio = 16.0;
-        final anchoTarjeta = (constraints.maxWidth - espacio * (cols - 1)) / cols;
+        final anchoTarjeta =
+            (constraints.maxWidth - espacio * (cols - 1)) / cols;
         return Wrap(
           spacing: espacio,
           runSpacing: espacio,
@@ -491,7 +491,6 @@ class _EsqueletoContador extends StatelessWidget {
 
 /// Sección "Requiere tu atención".
 class _SeccionAtencion extends StatelessWidget {
-
   const _SeccionAtencion({required this.state});
   final EmpresaState state;
 
@@ -501,8 +500,7 @@ class _SeccionAtencion extends StatelessWidget {
     for (final r in state.retos) {
       if (r.candidatosPendientes > 0) {
         pendientes.add(_AtencionRow(
-          texto:
-              '${r.candidatosPendientes} candidatos nuevos en «${r.titulo}»',
+          texto: '${r.candidatosPendientes} candidatos nuevos en «${r.titulo}»',
           // pestana=1: abre directo en Candidatos.
           onTap: () => context.go('/empresa/retos/${r.id}?pestana=1'),
         ));
@@ -535,7 +533,6 @@ class _SeccionAtencion extends StatelessWidget {
 }
 
 class _AtencionRow extends StatelessWidget {
-
   const _AtencionRow({required this.texto, required this.onTap});
   final String texto;
   final VoidCallback onTap;
@@ -575,7 +572,6 @@ class _AtencionRow extends StatelessWidget {
 ///
 /// Badge de estado, título, área, métricas, pago, cupos y botón "Ver".
 class _RetoResumen extends StatelessWidget {
-
   const _RetoResumen({required this.reto});
   final RetoEmpresa reto;
 
@@ -629,17 +625,19 @@ class _RetoResumen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           // Métricas: candidatos / en curso / en revisión / completados.
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
             children: [
-              _Metrica(icono: Icons.group_outlined, valor: reto.candidatosPendientes),
-              const SizedBox(width: 12),
+              _Metrica(
+                  icono: Icons.group_outlined,
+                  valor: reto.candidatosPendientes),
               _Metrica(icono: Icons.play_arrow_outlined, valor: reto.enCurso),
-              const SizedBox(width: 12),
               _Metrica(
                   icono: Icons.hourglass_bottom_outlined,
                   valor: reto.enRevision),
-              const SizedBox(width: 12),
-              _Metrica(icono: Icons.check_circle_outline, valor: reto.completados),
+              _Metrica(
+                  icono: Icons.check_circle_outline, valor: reto.completados),
             ],
           ),
           const SizedBox(height: 12),
@@ -654,8 +652,8 @@ class _RetoResumen extends StatelessWidget {
                   'Cupos ${reto.cuposOcupados}/${reto.cupos}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.navy900),
+                  style:
+                      const TextStyle(fontSize: 12, color: AppColors.navy900),
                 ),
               ),
               const SizedBox(width: 8),
@@ -684,7 +682,6 @@ class _RetoResumen extends StatelessWidget {
 }
 
 class _Metrica extends StatelessWidget {
-
   const _Metrica({required this.icono, required this.valor});
   final IconData icono;
   final int valor;
@@ -699,7 +696,9 @@ class _Metrica extends StatelessWidget {
         Text(
           '$valor',
           style: const TextStyle(
-              fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.navy900),
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.navy900),
         ),
       ],
     );
@@ -707,7 +706,6 @@ class _Metrica extends StatelessWidget {
 }
 
 class _BudgetBadge extends StatelessWidget {
-
   const _BudgetBadge(this.amount);
   final String amount;
 
@@ -732,7 +730,6 @@ class _BudgetBadge extends StatelessWidget {
 }
 
 class _BadgeEstado extends StatelessWidget {
-
   const _BadgeEstado({required this.reto});
   final RetoEmpresa reto;
 
@@ -756,11 +753,7 @@ class _BadgeEstado extends StatelessWidget {
         ),
       // Con completados: verde "Completado". Sin ellos: gris "Cerrado".
       EstadoVisibleReto.cerrado => reto.esCompletado
-          ? (
-              const Color(0xFFDCFCE7),
-              const Color(0xFF15803D),
-              'Completado'
-            )
+          ? (const Color(0xFFDCFCE7), const Color(0xFF15803D), 'Completado')
           : (const Color(0xFF404040), Colors.white, 'Cerrado'),
     };
 
@@ -800,8 +793,8 @@ class _BadgeEstado extends StatelessWidget {
 }
 
 class _CajaVacia extends StatelessWidget {
-
-  const _CajaVacia({required this.texto, this.boton, this.icono, this.colorIcono});
+  const _CajaVacia(
+      {required this.texto, this.boton, this.icono, this.colorIcono});
   final String texto;
   final Widget? boton;
   final IconData? icono;
@@ -836,7 +829,6 @@ class _CajaVacia extends StatelessWidget {
 }
 
 class _ErrorBloque extends ConsumerWidget {
-
   const _ErrorBloque({required this.mensaje, this.detalle});
   final String mensaje;
   final String? detalle;

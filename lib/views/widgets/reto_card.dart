@@ -18,7 +18,6 @@ import 'reto_logo_panel.dart';
 /// logo. `mostrarLogo: true` (Explorar retos) sustituye ese espacio por el
 /// panel del logo y la tarjeta mide lo que mide su contenido.
 class RetoCard extends StatelessWidget {
-
   const RetoCard({
     super.key,
     required this.reto,
@@ -44,7 +43,7 @@ class RetoCard extends StatelessWidget {
       opacity: cerrado ? 0.7 : 1,
       child: RumboCard(
         onTap: cerrado ? null : onTap,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -126,26 +125,30 @@ class RetoCard extends StatelessWidget {
             ] else
               // Empuja el pie hacia abajo cuando la fila es más alta.
               const Spacer(),
-            const SizedBox(height: 16),
-            const Divider(color: AppColors.line, height: 1),
             const SizedBox(height: 12),
+            const Divider(color: AppColors.line, height: 1),
+            const SizedBox(height: 8),
             Row(
               children: [
                 const Icon(Icons.schedule, size: 16, color: AppColors.inkMuted),
                 const SizedBox(width: 6),
-                Text(
-                  reto.duracionLabel,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.navy900,
+                // La duración cede antes que desbordar la tarjeta estrecha.
+                Flexible(
+                  flex: 2,
+                  child: Text(
+                    reto.duracionLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.navy900,
+                    ),
                   ),
                 ),
-                // La fecha cede menos que el hueco libre: así "Hasta 30 nov"
-                // no se corta en tarjetas estrechas.
-                const Spacer(flex: 1),
+                const SizedBox(width: 6),
                 BudgetBadge(netoFormateado(reto.presupuestoUsd)),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 const Icon(Icons.event, size: 16, color: AppColors.inkMuted),
                 const SizedBox(width: 6),
                 Flexible(
@@ -174,7 +177,6 @@ class RetoCard extends StatelessWidget {
 /// Cada fila usa `IntrinsicHeight` para que las tarjetas midan lo mismo (la de
 /// la más alta) y el pie quede alineado, sin bloques blancos.
 class RetosGrid extends StatelessWidget {
-
   const RetosGrid({
     super.key,
     required this.retos,
