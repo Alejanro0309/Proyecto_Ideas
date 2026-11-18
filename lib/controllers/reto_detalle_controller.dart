@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/reto_detalle.dart';
@@ -5,7 +6,6 @@ import '../repositories/retos_repository.dart';
 import 'providers.dart';
 
 class RetoDetalleState {
-
   const RetoDetalleState({
     this.reto,
     this.isLoading = true,
@@ -74,7 +74,8 @@ class RetoDetalleController extends StateNotifier<RetoDetalleState> {
       return 'Responde las 3 preguntas.';
     } on RespuestaInvalidaException {
       state = state.copyWith(isPostulating: false);
-      return 'Revisa tus respuestas (texto de 3 a 300 caracteres).';
+      return 'Revisa tus respuestas (el desarrollo debe tener entre 10 y 1000 '
+          'caracteres).';
     } on YaPostuladoException {
       state = state.copyWith(isPostulating: false);
       return 'Ya te postulaste a este reto.';
@@ -90,7 +91,8 @@ class RetoDetalleController extends StateNotifier<RetoDetalleState> {
     } on NoAutenticadoException {
       state = state.copyWith(isPostulating: false);
       return 'Inicia sesión para continuar.';
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('[reto-detalle] postularse FALLÓ: $e\n$st');
       state = state.copyWith(isPostulating: false);
       return traducirExcepcion(e);
     }

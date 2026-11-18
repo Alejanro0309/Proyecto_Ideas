@@ -15,7 +15,7 @@ String resumenPreguntas(List<PreguntaReto> preguntas) {
     if (vf > 0) '$vf de verdadero o falso',
     if (des > 0) '$des de desarrollo',
   ];
-  final minutos = (preguntas.length * 0.7).ceil().clamp(1, 10);
+  final minutos = (preguntas.length / 2).ceil().clamp(1, 10);
   return '${partes.join(' y ')} · ~$minutos min';
 }
 

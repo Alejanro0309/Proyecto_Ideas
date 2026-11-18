@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -42,21 +41,10 @@ class _PreguntaRetoCardState extends State<PreguntaRetoCard> {
     ];
   }
 
-  @override
-  void didUpdateWidget(covariant PreguntaRetoCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final p = widget.pregunta;
-    // Solo sincroniza cuando el cambio viene de fuera (sugerida o tipo). El
-    // texto que escribió el usuario ya coincide con el controlador.
-    if (p.enunciado != _enunciadoCtrl.text) {
-      _enunciadoCtrl.text = p.enunciado;
-    }
-    final actuales = [for (final c in _opcionCtrls) c.text];
-    if (p.tipo != oldWidget.pregunta.tipo ||
-        !listEquals(p.opciones, actuales)) {
-      _reconstruirOpciones(p.opciones);
-    }
-  }
+  // No hay didUpdateWidget: el formulario cambia la clave de la tarjeta
+  // (ValueKey) cuando reemplaza el contenido desde fuera (sugeridas o las 3
+  // recomendadas), asi que el estado se recrea limpio. Los cambios locales
+  // (escribir, agregar/quitar opciones, cambiar de tipo) se manejan aqui.
 
   void _reconstruirOpciones(List<String> opciones) {
     for (final c in _opcionCtrls) {
@@ -115,12 +103,15 @@ class _PreguntaRetoCardState extends State<PreguntaRetoCard> {
       );
       if (ok != true) return;
     }
+    final opciones = nuevo == TipoPregunta.seleccionSimple
+        ? const ['', '']
+        : const <String>[];
     widget.onChanged(widget.pregunta.copyWith(
       tipo: nuevo,
-      opciones:
-          nuevo == TipoPregunta.seleccionSimple ? const ['', ''] : const [],
+      opciones: opciones,
       limpiarCorrecta: true,
     ));
+    setState(() => _reconstruirOpciones(opciones));
   }
 
   @override

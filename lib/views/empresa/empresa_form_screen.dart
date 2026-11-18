@@ -43,6 +43,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
   bool _modoBloqueado = false;
   bool _cargado = false;
   bool _mostrarErroresPreguntas = false;
+  int _versionPreguntas = 0;
 
   @override
   void dispose() {
@@ -71,6 +72,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
       _preguntas = reto.preguntas;
       _modoBloqueado = reto.bloqueado;
       _cargado = true;
+      _versionPreguntas++;
     });
   }
 
@@ -166,6 +168,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
     setState(() {
       _preguntas = _las3Recomendadas();
       _mostrarErroresPreguntas = false;
+      _versionPreguntas++;
     });
   }
 
@@ -217,6 +220,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
     setState(() {
       _preguntas[i] = elegida.comoPregunta(actual.orden);
       _mostrarErroresPreguntas = false;
+      _versionPreguntas++;
     });
   }
 
@@ -566,7 +570,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
           const SizedBox(height: 16),
           for (var i = 0; i < _preguntas.length; i++)
             PreguntaRetoCard(
-              key: ValueKey('pregunta-$i'),
+              key: ValueKey('pregunta-$i-$_versionPreguntas'),
               pregunta: _preguntas[i],
               bloqueado: _modoBloqueado,
               mostrarError: _mostrarErroresPreguntas,
