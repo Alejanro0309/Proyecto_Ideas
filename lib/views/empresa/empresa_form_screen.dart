@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../controllers/providers.dart';
 import '../../../controllers/reto_form_controller.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/breakpoints.dart';
 import '../../../core/utils/preguntas_validador.dart';
 import '../../../models/pregunta_reto.dart';
 import '../../../models/reto.dart';
@@ -280,37 +281,49 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                   const SizedBox(height: 24),
                   _seccionPreguntas(),
                   const SizedBox(height: 24),
-                  // Barra de acciones (antes era bottomNavigationBar).
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: state.isSaving
-                              ? null
-                              : () => _guardar(publicar: false),
-                          child: const Text('Guardar borrador'),
-                        ),
+                  // Barra de acciones (antes era bottomNavigationBar). En el
+                  // teléfono se apilan: dos botones de ancho completo son más
+                  // fáciles de alcanzar con el pulgar y ninguna etiqueta se
+                  // corta.
+                  () {
+                    final borrador = OutlinedButton(
+                      onPressed: state.isSaving
+                          ? null
+                          : () => _guardar(publicar: false),
+                      child: const Text('Guardar borrador'),
+                    );
+                    final publicar = FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.orange,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(48),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.orange,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size.fromHeight(48),
-                          ),
-                          onPressed: state.isSaving
-                              ? null
-                              : () => _guardar(publicar: true),
-                          child: Text(
-                            widget.retoId == null
-                                ? 'Publicar'
-                                : 'Guardar cambios',
-                          ),
-                        ),
+                      onPressed: state.isSaving
+                          ? null
+                          : () => _guardar(publicar: true),
+                      child: Text(
+                        widget.retoId == null ? 'Publicar' : 'Guardar cambios',
                       ),
-                    ],
-                  ),
+                    );
+                    if (Breakpoints.deAncho(MediaQuery.sizeOf(context).width) ==
+                        TipoPantalla.compacto) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          borrador,
+                          const SizedBox(height: 12),
+                          publicar,
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: borrador),
+                        const SizedBox(width: 12),
+                        Expanded(child: publicar),
+                      ],
+                    );
+                  }(),
                   const SizedBox(height: 32),
                 ],
               ),
