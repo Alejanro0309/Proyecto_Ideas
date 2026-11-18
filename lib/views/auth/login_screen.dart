@@ -12,8 +12,8 @@ import '../../core/theme/breakpoints.dart';
 ///
 /// Un solo archivo con dos modos, como pide `login_registro.md`.
 class LoginScreen extends ConsumerStatefulWidget {
-
   const LoginScreen({super.key, this.registerInicial = false});
+
   /// Abre directamente en modo "Crear cuenta" (usado por /register).
   final bool registerInicial;
 
@@ -40,12 +40,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     // En < 480 px: sin fondo marino alrededor, tarjeta a todo el ancho.
     final fullBleed = width < 480;
+    // Con el texto del sistema al 200 % el panel lateral (el lema) no cabe:
+    // se usa la tarjeta a todo el ancho, igual que en la tabla.
+    final textoEnorme = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
 
     return Scaffold(
       backgroundColor: AppColors.navy900,
       resizeToAvoidBottomInset: true,
       body: SafeArea(
-        child: Breakpoints.deAncho(width) == TipoPantalla.ancho
+        child: Breakpoints.deAncho(width) == TipoPantalla.ancho && !textoEnorme
             ? Row(
                 children: [
                   // Panel lateral con el lema (solo en escritorio).

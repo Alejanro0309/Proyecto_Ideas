@@ -31,8 +31,7 @@ class RetoLogoPanel extends ConsumerWidget {
     // Lee del caché SOLO la URL de su reto (`select`).
     final url = ref.watch(retoLogosProvider.select((l) => l.urlDe(retoId)));
     final movil = MediaQuery.sizeOf(context).width < 600;
-    final alto =
-        movil ? kPanelLogoAltoMovil : kPanelLogoAltoEscritorio;
+    final alto = movil ? kPanelLogoAltoMovil : kPanelLogoAltoEscritorio;
 
     return Container(
       height: alto,
@@ -77,40 +76,50 @@ class _PlaceholderLogo extends StatelessWidget {
     final iniciales = inicialesEmpresa(nombreEmpresa);
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 96,
-          height: 96,
-          decoration: const BoxDecoration(
-            color: AppColors.yellowSoft,
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: iniciales.isEmpty
-                ? const Icon(
-                    Icons.business_outlined,
-                    size: 40,
-                    color: AppColors.navy900,
-                  )
-                : Text(
-                    iniciales,
-                    style: const TextStyle(
-                      fontSize: 36,
-                      fontWeight: FontWeight.w700,
+        // Flexible: con el texto del sistema grande el circulo encoge en vez
+        // de desbordar el panel.
+        Flexible(
+          child: Container(
+            width: 96,
+            height: 96,
+            decoration: const BoxDecoration(
+              color: AppColors.yellowSoft,
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              child: iniciales.isEmpty
+                  ? const Icon(
+                      Icons.business_outlined,
+                      size: 40,
                       color: AppColors.navy900,
-                      height: 1,
+                    )
+                  : FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        iniciales,
+                        style: const TextStyle(
+                          fontSize: 36,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.navy900,
+                          height: 1,
+                        ),
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
         const SizedBox(height: 8),
-        Text(
-          nombreEmpresa,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 12,
-            color: AppColors.inkMuted,
+        Flexible(
+          child: Text(
+            nombreEmpresa,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.inkMuted,
+            ),
           ),
         ),
       ],

@@ -47,15 +47,17 @@ class RetoCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              // spaceBetween alinea la insignia a la derecha sin Spacer: si el
-              // área es muy larga, el chip cede en vez de desbordar.
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              // spaceBetween alinea la insignia a la derecha; si el área es
+              // muy larga, el chip cede y la insignia baja de línea.
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
               children: [
                 // Flexible: el chip cede si el área es muy larga.
-                Flexible(child: CategoryChip(label: reto.areaNombre)),
+                CategoryChip(label: reto.areaNombre),
                 if (cerrado) ...[
-                  const SizedBox(width: 8),
                   const StatusChip(
                     label: 'Cerrado',
                     icon: Icons.lock_clock,
@@ -63,7 +65,6 @@ class RetoCard extends StatelessWidget {
                     foreground: AppColors.error,
                   ),
                 ] else if (afinidadLabel != null) ...[
-                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -75,6 +76,8 @@ class RetoCard extends StatelessWidget {
                     ),
                     child: Text(
                       afinidadLabel!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -123,45 +126,57 @@ class RetoCard extends StatelessWidget {
                 empresaNombre: reto.empresaNombre,
               ),
             ] else
-              // Empuja el pie hacia abajo cuando la fila es más alta.
-              const Spacer(),
+              // Un hueco fijo (antes `Spacer`): la tarjeta mide su contenido,
+              // así el texto grande no la desborda.
+              const SizedBox(height: 16),
             const SizedBox(height: 12),
             const Divider(color: AppColors.line, height: 1),
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Icon(Icons.schedule, size: 16, color: AppColors.inkMuted),
-                const SizedBox(width: 6),
-                // La duración cede antes que desbordar la tarjeta estrecha.
-                Flexible(
-                  flex: 2,
-                  child: Text(
-                    reto.duracionLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.navy900,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.schedule,
+                        size: 16, color: AppColors.inkMuted),
+                    const SizedBox(width: 6),
+                    // La duración cede antes que desbordar la tarjeta estrecha.
+                    Flexible(
+                      child: Text(
+                        reto.duracionLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.navy900,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 6),
                 BudgetBadge(netoFormateado(reto.presupuestoUsd)),
-                const SizedBox(width: 6),
-                const Icon(Icons.event, size: 16, color: AppColors.inkMuted),
-                const SizedBox(width: 6),
-                Flexible(
-                  flex: 3,
-                  child: Text(
-                    'Hasta ${FechaEs.formatoCorto(reto.fechaLimite)}',
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.navy900,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.event,
+                        size: 16, color: AppColors.inkMuted),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Hasta ${FechaEs.formatoCorto(reto.fechaLimite)}',
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.navy900,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),

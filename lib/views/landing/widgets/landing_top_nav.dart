@@ -36,7 +36,14 @@ class LandingTopNav extends SliverPersistentHeaderDelegate {
     final width = MediaQuery.sizeOf(context).width;
     // Un solo punto de verdad: la barra completa solo en escritorio. En una
     // tabla de 844 en horizontal la barra compacta es la correcta.
-    final showFullNav = Breakpoints.deAncho(width) == TipoPantalla.ancho;
+    //
+    // Además, con el texto del sistema muy grande (130 % o más) los enlaces no
+    // caben ni con el logo encogido: se usa la barra compacta, que sigue
+    // ofreciendo todo a través del menú.
+    final textoGrande = MediaQuery.textScalerOf(context).scale(1) > 1.25;
+    final escalaTexto = MediaQuery.textScalerOf(context).scale(1);
+    final showFullNav =
+        Breakpoints.deAncho(width) == TipoPantalla.ancho && !textoGrande;
 
     return Container(
       decoration: BoxDecoration(
@@ -64,20 +71,25 @@ class LandingTopNav extends SliverPersistentHeaderDelegate {
                   final ancho = c.maxWidth;
                   final compacto =
                       Breakpoints.deAncho(width) == TipoPantalla.compacto;
-                  // El logo se encoge solo cuando falta sitio; no reserva
-                  // espacio que no usa (así la barra completa sí cabe).
-                  final logoAncho =
-                      (ancho * (compacto ? 0.30 : 0.16)).clamp(84.0, 150.0);
+                  // El logo se encoge al 130 % y desaparece al 200 % (con el
+                  // texto gigante no queda sitio ni para "Ingresar"). No
+                  // reserva espacio que no usa, así la barra completa sí cabe.
+                  final mostrarLogo = escalaTexto < 1.6;
+                  final logoAncho = mostrarLogo
+                      ? (ancho * (compacto ? 0.32 : 0.16) / escalaTexto)
+                          .clamp(56.0, 150.0)
+                      : 0.0;
                   return Row(
                     children: [
-                      SizedBox(
-                        width: logoAncho,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: logo,
+                      if (mostrarLogo)
+                        SizedBox(
+                          width: logoAncho,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: logo,
+                          ),
                         ),
-                      ),
                       if (showFullNav) ...[
                         const SizedBox(width: 24),
                         Expanded(
@@ -121,7 +133,7 @@ class LandingTopNav extends SliverPersistentHeaderDelegate {
                             foregroundColor: AppColors.white,
                             shape: const StadiumBorder(),
                             padding: EdgeInsets.symmetric(
-                                horizontal: compacto ? 14 : 20),
+                                horizontal: compacto ? 10 : 20),
                             textStyle: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -131,7 +143,7 @@ class LandingTopNav extends SliverPersistentHeaderDelegate {
                         ),
                       ),
                       if (!showFullNav) ...[
-                        const SizedBox(width: 8),
+                        SizedBox(width: escalaTexto >= 1.6 ? 4 : 8),
                         IconButton(
                           tooltip: 'Menú',
                           icon:

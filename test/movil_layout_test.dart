@@ -41,6 +41,9 @@ const _tamanos = [
   Size(1280, 800),
 ];
 
+/// Tamaño de letra del sistema: 100 %, 130 % y 200 %.
+const _escaladores = [1.0, 1.3, 2.0];
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
@@ -57,43 +60,51 @@ void main() {
   });
 
   for (final size in _tamanos) {
-    final etiqueta = '${size.width.toInt()}x${size.height.toInt()}';
+    for (final escala in _escaladores) {
+      final etiqueta =
+          '${size.width.toInt()}x${size.height.toInt()} @${(escala * 100).round()}%';
 
-    testWidgets('La landing no se desborda en $etiqueta', (tester) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      testWidgets('La landing no se desborda en $etiqueta', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        tester.platformDispatcher.textScaleFactorTestValue = escala;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-      await tester.pumpWidget(
-        const ProviderScope(child: MaterialApp(home: LandingScreen())),
-      );
-      await tester.pumpAndSettle(const Duration(seconds: 2));
+        await tester.pumpWidget(
+          const ProviderScope(child: MaterialApp(home: LandingScreen())),
+        );
+        await tester.pumpAndSettle(const Duration(seconds: 2));
 
-      final excepcion = tester.takeException();
-      expect(excepcion, isNull);
-      expect(find.text('Ingresar'), findsWidgets);
-    });
+        expect(tester.takeException(), isNull);
+        expect(find.text('Ingresar'), findsWidgets);
+      });
 
-    testWidgets('El login no se desborda en $etiqueta', (tester) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      testWidgets('El login no se desborda en $etiqueta', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        tester.platformDispatcher.textScaleFactorTestValue = escala;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-      await tester.pumpWidget(
-        const ProviderScope(child: MaterialApp(home: LoginScreen())),
-      );
-      await tester.pumpAndSettle(const Duration(seconds: 2));
+        await tester.pumpWidget(
+          const ProviderScope(child: MaterialApp(home: LoginScreen())),
+        );
+        await tester.pumpAndSettle(const Duration(seconds: 2));
 
-      expect(tester.takeException(), isNull);
-      expect(find.text('Ingresar'), findsWidgets);
-    });
+        expect(tester.takeException(), isNull);
+        expect(find.text('Ingresar'), findsWidgets);
+      });
+    }
   }
 
-  testWidgets('El login en modo registro no se desborda en 320x568',
+  testWidgets('El login en modo registro no se desborda en 320x568 @200%',
       (tester) async {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
     await tester.pumpWidget(
       const ProviderScope(

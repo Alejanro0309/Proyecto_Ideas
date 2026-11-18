@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 import 'package:go_router/go_router.dart';
 import '../../../config/router/app_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +8,8 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/reto_card.dart';
 import '../../widgets/section_header.dart';
 import '../../../core/theme/breakpoints.dart';
-class RetosRecientesSection extends StatelessWidget {
 
+class RetosRecientesSection extends StatelessWidget {
   const RetosRecientesSection({super.key, required this.sectionKey});
   final GlobalKey sectionKey;
 
@@ -73,20 +72,27 @@ class _RetosGrid extends ConsumerWidget {
           );
         }
         final shown = retos.take(6).toList(growable: false);
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 360,
-            mainAxisSpacing: 16,
-            crossAxisSpacing: 16,
-            childAspectRatio: 0.78,
-          ),
-          itemCount: shown.length,
-          itemBuilder: (context, index) => RetoCard(
-            reto: shown[index],
-            onTap: () => context.go('/retos/${shown[index].id}'),
-          ),
+        // `Wrap` en vez de `GridView` con `childAspectRatio`: la altura la da
+        // el contenido, así el texto grande (130 %/200 %) no desborda.
+        return LayoutBuilder(
+          builder: (context, c) {
+            final cols = (c.maxWidth / 340).floor().clamp(1, 3);
+            final ancho = (c.maxWidth - (cols - 1) * 16) / cols;
+            return Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                for (final reto in shown)
+                  SizedBox(
+                    width: ancho,
+                    child: RetoCard(
+                      reto: reto,
+                      onTap: () => context.go('/retos/${reto.id}'),
+                    ),
+                  ),
+              ],
+            );
+          },
         );
       },
     );
@@ -94,4 +100,3 @@ class _RetosGrid extends ConsumerWidget {
 }
 
 /// Sección "Cómo funciona" con 3 tarjetas numeradas.
-

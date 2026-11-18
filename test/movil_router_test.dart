@@ -18,7 +18,8 @@ class _MemoriaLocalStorage implements LocalStorage {
   Future<String?> accessToken() async => _datos['access_token'];
 
   @override
-  Future<bool> hasAccessToken() => Future.value(_datos.containsKey('access_token'));
+  Future<bool> hasAccessToken() =>
+      Future.value(_datos.containsKey('access_token'));
 
   @override
   Future<void> persistSession(String session) async {}
@@ -35,12 +36,15 @@ class _MemoriaLocalStorage implements LocalStorage {
 Future<void> _probarRutas(
   WidgetTester tester, {
   required Size tamano,
+  required double escala,
   required List<String> rutas,
   required void Function() contexto,
 }) async {
   tester.view.physicalSize = tamano;
   tester.view.devicePixelRatio = 1.0;
+  tester.platformDispatcher.textScaleFactorTestValue = escala;
   addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
   await tester.pumpWidget(
     ProviderScope(
@@ -57,12 +61,6 @@ Future<void> _probarRutas(
     appRouter.go(ruta);
     await tester.pumpAndSettle(const Duration(seconds: 2));
     final ex = tester.takeException();
-    if (ex != null) {
-      // ignore: avoid_print
-      debugDumpRenderTree();
-      // ignore: avoid_print
-      print('DESBRORDE $tamano $ruta -> $ex');
-    }
     expect(ex, isNull, reason: 'Desborde en $ruta a ${tamano.width} px');
   }
 }
@@ -100,24 +98,29 @@ void main() {
   ];
 
   for (final tamano in const [Size(360, 640), Size(1280, 800)]) {
-    final etiqueta = '${tamano.width.toInt()}x${tamano.height.toInt()}';
+    for (final escala in const [1.0, 1.3, 2.0]) {
+      final etiqueta =
+          '${tamano.width.toInt()}x${tamano.height.toInt()} @${(escala * 100).round()}%';
 
-    testWidgets('Estudiante sin desbordes en $etiqueta', (tester) async {
-      await _probarRutas(
-        tester,
-        tamano: tamano,
-        rutas: estudiante,
-        contexto: simularEstudianteCompleto,
-      );
-    });
+      testWidgets('Estudiante sin desbordes en $etiqueta', (tester) async {
+        await _probarRutas(
+          tester,
+          tamano: tamano,
+          escala: escala,
+          rutas: estudiante,
+          contexto: simularEstudianteCompleto,
+        );
+      });
 
-    testWidgets('Empresa sin desbordes en $etiqueta', (tester) async {
-      await _probarRutas(
-        tester,
-        tamano: tamano,
-        rutas: empresa,
-        contexto: simularEmpresaConSesion,
-      );
-    });
+      testWidgets('Empresa sin desbordes en $etiqueta', (tester) async {
+        await _probarRutas(
+          tester,
+          tamano: tamano,
+          escala: escala,
+          rutas: empresa,
+          contexto: simularEmpresaConSesion,
+        );
+      });
+    }
   }
 }

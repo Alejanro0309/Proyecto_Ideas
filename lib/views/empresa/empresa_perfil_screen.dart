@@ -105,9 +105,17 @@ class _EmpresaPerfilScreenState extends ConsumerState<EmpresaPerfilScreen> {
                             const SizedBox(height: 16),
                             DropdownButtonFormField<String>(
                               value: _tipos.contains(_tipo) ? _tipo : null,
+                              isExpanded: true,
                               items: [
                                 for (final t in _tipos)
-                                  DropdownMenuItem(value: t, child: Text(t)),
+                                  DropdownMenuItem(
+                                    value: t,
+                                    child: Text(
+                                      t,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
                               ],
                               onChanged: (v) => setState(() => _tipo = v ?? ''),
                               decoration: const InputDecoration(

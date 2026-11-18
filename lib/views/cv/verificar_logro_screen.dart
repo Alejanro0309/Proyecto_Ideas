@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../controllers/cv_publico_controller.dart';
 import '../../../controllers/providers.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/breakpoints.dart';
 import '../../../utils/fecha_es.dart';
 
 /// Verificación de un logro: `/verificar/:codigo`.
@@ -307,38 +308,50 @@ class _CampoOtroCodigo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final campo = TextField(
+      controller: controlador,
+      textCapitalization: TextCapitalization.characters,
+      inputFormatters: [
+        UpperCaseTextFormatter(),
+      ],
+      decoration: const InputDecoration(
+        hintText: 'Escribe otro código (RB-...)',
+        filled: true,
+        fillColor: AppColors.white,
+        border: OutlineInputBorder(),
+      ),
+    );
+    final boton = ElevatedButton(
+      onPressed: onEnviar,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.orange,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(0, 52),
+      ),
+      child: const Text('Verificar'),
+    );
+
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: controlador,
-                textCapitalization: TextCapitalization.characters,
-                inputFormatters: [
-                  UpperCaseTextFormatter(),
+        // En el teléfono se apilan: con el texto al 200 % el botón no cabe
+        // junto al campo.
+        child: Breakpoints.deContexto(context) == TipoPantalla.compacto
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  campo,
+                  const SizedBox(height: 12),
+                  boton,
                 ],
-                decoration: const InputDecoration(
-                  hintText: 'Escribe otro código (RB-...)',
-                  filled: true,
-                  fillColor: AppColors.white,
-                  border: OutlineInputBorder(),
-                ),
+              )
+            : Row(
+                children: [
+                  Expanded(child: campo),
+                  const SizedBox(width: 12),
+                  boton,
+                ],
               ),
-            ),
-            const SizedBox(width: 12),
-            ElevatedButton(
-              onPressed: onEnviar,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.orange,
-                foregroundColor: AppColors.white,
-                minimumSize: const Size(0, 52),
-              ),
-              child: const Text('Verificar'),
-            ),
-          ],
-        ),
       ),
     );
   }

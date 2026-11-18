@@ -107,6 +107,8 @@ class BudgetBadge extends StatelessWidget {
       ),
       child: Text(
         amount,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: const TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w800,

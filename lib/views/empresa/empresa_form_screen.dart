@@ -371,9 +371,17 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
             error: (_, __) => const Text('No pudimos cargar las áreas.'),
             data: (areas) => DropdownButtonFormField<String>(
               value: _areaSlug,
+              isExpanded: true,
               items: [
                 for (final a in areas)
-                  DropdownMenuItem(value: a.slug, child: Text(a.nombre)),
+                  DropdownMenuItem(
+                    value: a.slug,
+                    child: Text(
+                      a.nombre,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
               ],
               onChanged:
                   _modoBloqueado ? null : (v) => setState(() => _areaSlug = v),
@@ -402,6 +410,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
           () {
             final duracion = DropdownButtonFormField<int>(
               value: _duracion,
+              isExpanded: true,
               items: [
                 for (var d = 1; d <= 7; d++)
                   DropdownMenuItem(
@@ -483,7 +492,15 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
           const SizedBox(height: 16),
           Row(
             children: [
-              const Text('Cupos'),
+              // Flexible: con el texto al 200 % la etiqueta cede en vez de
+              // desbordar la fila.
+              const Flexible(
+                child: Text(
+                  'Cupos',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
               const Spacer(),
               IconButton(
                 onPressed: _modoBloqueado || _cupos <= 1
