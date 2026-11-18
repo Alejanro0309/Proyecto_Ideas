@@ -7,6 +7,7 @@ import 'package:unimet_app/models/pregunta_reto.dart';
 import 'package:unimet_app/models/pregunta_sugerida.dart';
 import 'package:unimet_app/views/empresa/widgets/pregunta_reto_card.dart';
 import 'package:unimet_app/views/empresa/widgets/preguntas_sugeridas_sheet.dart';
+import 'package:unimet_app/views/retos/widgets/formulario_postulacion.dart';
 
 PreguntaSugerida _s(
   int id,
@@ -455,6 +456,83 @@ void main() {
       await tester.pumpAndSettle();
       await _ver(tester, 'Ya usada');
       expect(find.text('Ya usada'), findsOneWidget);
+    });
+  });
+
+  group('Formulario de postulación', () {
+    final preguntas = [
+      const PreguntaReto(
+        orden: 1,
+        tipo: TipoPregunta.seleccionSimple,
+        enunciado: '¿Qué sabes de Excel?',
+        opciones: ['Poco', 'Mucho'],
+        correcta: 'Mucho', // NUNCA debe verse.
+      ),
+      const PreguntaReto(
+        orden: 2,
+        tipo: TipoPregunta.verdaderoFalso,
+        enunciado: '¿El Excel usa tablas dinámicas?',
+        correcta: 'Verdadero', // NUNCA debe verse.
+      ),
+      const PreguntaReto(
+        orden: 3,
+        tipo: TipoPregunta.desarrollo,
+        enunciado: 'Cuéntanos tu idea',
+      ),
+    ];
+
+    Future<void> pump(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(768, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => Center(
+                child: FilledButton(
+                  onPressed: () => mostrarFormularioPostulacion(ctx, preguntas),
+                  child: const Text('Abrir'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('dibuja cada tipo y no muestra la correcta', (tester) async {
+      await pump(tester);
+      expect(find.textContaining('¿Qué sabes de Excel?'), findsOneWidget);
+      expect(find.text('Poco'), findsOneWidget);
+      expect(find.text('Mucho'), findsOneWidget);
+      expect(find.text('Verdadero'), findsOneWidget);
+      expect(find.text('Falso'), findsOneWidget);
+      expect(find.text('0/1000'), findsOneWidget);
+      expect(find.textContaining('orrecta'), findsNothing);
+    });
+
+    testWidgets('Enviar solo se activa con las 3 válidas', (tester) async {
+      await pump(tester);
+      final boton = find.widgetWithText(FilledButton, 'Enviar postulación');
+      expect(tester.widget<FilledButton>(boton).onPressed, isNull);
+
+      await tester.tap(find.text('Poco'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Verdadero'));
+      await tester.pumpAndSettle();
+      // Desarrollo vacío: aún deshabilitado.
+      expect(tester.widget<FilledButton>(boton).onPressed, isNull);
+
+      await tester.enterText(find.byType(TextField), 'a');
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(boton).onPressed, isNull);
+
+      await tester.enterText(find.byType(TextField), 'Una idea concreta');
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(boton).onPressed, isNotNull);
     });
   });
 }

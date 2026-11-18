@@ -22,10 +22,10 @@ import '../../widgets/reto_logo_panel.dart';
 import '../../widgets/section_header.dart' show RumboSkeleton;
 import '../../widgets/section_header.dart' show AnimatedProgressBar;
 import '../../../core/utils/comision.dart';
+import 'formulario_postulacion.dart';
 
 /// Pantalla de detalle de un reto: `/retos/:id`.
 class RetoDetalleScreen extends ConsumerWidget {
-
   const RetoDetalleScreen({super.key, required this.id});
   final String id;
 
@@ -69,7 +69,6 @@ class RetoDetalleScreen extends ConsumerWidget {
 }
 
 class _Contenido extends ConsumerWidget {
-
   const _Contenido({
     required this.reto,
     required this.isDesktop,
@@ -197,7 +196,6 @@ class _Contenido extends ConsumerWidget {
 }
 
 class _PanelLateral extends ConsumerWidget {
-
   const _PanelLateral({
     required this.reto,
     required this.state,
@@ -228,7 +226,6 @@ class _PanelLateral extends ConsumerWidget {
 }
 
 class _PanelAceptar extends ConsumerWidget {
-
   const _PanelAceptar({
     required this.reto,
     required this.state,
@@ -343,7 +340,6 @@ class _PanelAceptar extends ConsumerWidget {
 }
 
 class _BotonPostularme extends ConsumerWidget {
-
   const _BotonPostularme({
     required this.reto,
     required this.state,
@@ -462,9 +458,14 @@ class _BotonPostularme extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         const Text(
-          'Responderás 3 preguntas breves.',
+          'Responderás 3 preguntas',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: AppColors.inkMuted),
+        ),
+        Text(
+          resumenPreguntas(reto.preguntas),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 12, color: AppColors.inkMuted),
         ),
       ],
     );
@@ -475,107 +476,11 @@ class _BotonPostularme extends ConsumerWidget {
     RetoDetalle reto,
     RetoDetalleController controller,
   ) async {
-    // Un solo diálogo con las 3 preguntas (sección 6.1 del documento).
-    final respuestas = <Map<String, dynamic>>[
-      for (final p in reto.preguntas) {'orden': p.orden, 'respuesta': ''},
-    ];
-    final controladores = {
-      for (final p in reto.preguntas) p.orden: TextEditingController(),
-    };
-    final seleccionadas = <int, String>{};
-
-    final enviar = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Antes de postularte'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Responde estas 3 preguntas. La empresa las verá al elegir a '
-                  'la persona del reto.',
-                  style: TextStyle(fontSize: 13, color: AppColors.inkMuted),
-                ),
-                const SizedBox(height: 16),
-                for (final p in reto.preguntas) ...[
-                  Text(
-                    '${p.orden}. ${p.enunciado}',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  if (p.esSeleccion)
-                    for (final opcion in p.opciones)
-                      RadioListTile<String>(
-                        value: opcion,
-                        groupValue: seleccionadas[p.orden],
-                        title:
-                            Text(opcion, style: const TextStyle(fontSize: 13)),
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        onChanged: (v) => setDialogState(
-                            () => seleccionadas[p.orden] = v ?? ''),
-                      )
-                  else
-                    TextField(
-                      controller: controladores[p.orden],
-                      maxLines: 2,
-                      maxLength: 300,
-                      decoration: const InputDecoration(
-                        hintText: 'Escribe tu respuesta (mínimo 3 caracteres)',
-                        isDense: true,
-                      ),
-                      onChanged: (v) =>
-                          respuestas[p.orden - 1]['respuesta'] = v,
-                    ),
-                  const SizedBox(height: 12),
-                ],
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.success,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                // Verifica que se respondieron las 3.
-                for (final p in reto.preguntas) {
-                  final valor = p.esSeleccion
-                      ? (seleccionadas[p.orden] ?? '')
-                      : (controladores[p.orden]!.text.trim());
-                  respuestas[p.orden - 1]['respuesta'] = valor;
-                }
-                final completo = respuestas
-                    .every((r) => (r['respuesta'] as String).isNotEmpty);
-                if (!completo) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Responde las 3 preguntas.')),
-                  );
-                  return;
-                }
-                Navigator.pop(dialogContext, true);
-              },
-              child: const Text('Enviar postulación'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    for (final c in controladores.values) {
-      c.dispose();
-    }
-
-    if (enviar != true) return;
-    if (!context.mounted) return;
+    // Hoja en móvil, diálogo en escritorio. Cada pregunta se dibuja según su
+    // tipo; la respuesta correcta nunca se muestra.
+    final respuestas =
+        await mostrarFormularioPostulacion(context, reto.preguntas);
+    if (respuestas == null || !context.mounted) return;
 
     final error = await controller.postularse(respuestas);
     if (!context.mounted) return;
@@ -620,7 +525,6 @@ class _BotonPostularme extends ConsumerWidget {
 }
 
 class _PanelAvance extends ConsumerWidget {
-
   const _PanelAvance({required this.reto});
   final dynamic reto;
 
@@ -769,7 +673,6 @@ class _PanelAvance extends ConsumerWidget {
 }
 
 class _BotonEnviar extends StatelessWidget {
-
   const _BotonEnviar({required this.reto, required this.onEnviar});
   final dynamic reto;
   final VoidCallback onEnviar;
@@ -805,7 +708,6 @@ class _BotonEnviar extends StatelessWidget {
 }
 
 class _PuntoChecklist extends StatelessWidget {
-
   const _PuntoChecklist({
     required this.texto,
     required this.marcado,
@@ -862,7 +764,6 @@ class _PuntoChecklist extends StatelessWidget {
 }
 
 class _BadgeEstado extends StatelessWidget {
-
   const _BadgeEstado({required this.estado});
   final EstadoReto estado;
 
@@ -915,7 +816,6 @@ class _BadgeEstado extends StatelessWidget {
 }
 
 class _AvisoCambios extends StatelessWidget {
-
   const _AvisoCambios({required this.comentario});
   final String comentario;
 
@@ -945,7 +845,6 @@ class _AvisoCambios extends StatelessWidget {
 }
 
 class _RecuadroEstado extends StatelessWidget {
-
   const _RecuadroEstado({required this.color, required this.texto});
   final Color color;
   final String texto;
@@ -968,7 +867,6 @@ class _RecuadroEstado extends StatelessWidget {
 }
 
 class _CabeceraReto extends StatelessWidget {
-
   const _CabeceraReto({required this.reto});
   final RetoDetalle reto;
 
@@ -993,50 +891,50 @@ class _CabeceraReto extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-          CategoryChip(label: reto.areaNombre),
-          const SizedBox(height: 12),
-          Semantics(
-            header: true,
-            child: Text(
-              reto.titulo,
-              style: const TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                color: AppColors.navy900,
-                height: 1.2,
-              ),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(Icons.business_outlined,
-                  size: 16, color: AppColors.inkMuted),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  reto.empresaNombre,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppColors.inkMuted,
+                CategoryChip(label: reto.areaNombre),
+                const SizedBox(height: 12),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    reto.titulo,
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.navy900,
+                      height: 1.2,
+                    ),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              ),
-            ],
-          ),
-          if (reto.habilidades.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final h in reto.habilidades) SkillChip(label: h),
-              ],
-            ),
-          ],
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(Icons.business_outlined,
+                        size: 16, color: AppColors.inkMuted),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        reto.empresaNombre,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.inkMuted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (reto.habilidades.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final h in reto.habilidades) SkillChip(label: h),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -1047,7 +945,6 @@ class _CabeceraReto extends StatelessWidget {
 }
 
 class _SeccionDescripcion extends StatelessWidget {
-
   const _SeccionDescripcion({required this.reto});
   final RetoDetalle reto;
 
@@ -1084,7 +981,6 @@ class _SeccionDescripcion extends StatelessWidget {
 }
 
 class _SeccionEntregables extends StatelessWidget {
-
   const _SeccionEntregables({required this.reto});
   final RetoDetalle reto;
 
@@ -1129,7 +1025,6 @@ class _SeccionEntregables extends StatelessWidget {
 }
 
 class _SeccionEmpresaContacto extends StatelessWidget {
-
   const _SeccionEmpresaContacto({required this.reto});
   final RetoDetalle reto;
 
@@ -1222,7 +1117,6 @@ class _SeccionEmpresaContacto extends StatelessWidget {
 }
 
 class _FilaContacto extends StatelessWidget {
-
   const _FilaContacto({
     required this.icono,
     required this.texto,
@@ -1267,7 +1161,6 @@ class _FilaContacto extends StatelessWidget {
 }
 
 class _BarraInferior extends ConsumerWidget {
-
   const _BarraInferior({
     required this.reto,
     required this.state,
@@ -1330,7 +1223,6 @@ class _EsqueletoDetalle extends StatelessWidget {
 }
 
 class _SinReto extends StatelessWidget {
-
   const _SinReto({required this.onVolver});
   final VoidCallback onVolver;
 
@@ -1359,7 +1251,6 @@ class _SinReto extends StatelessWidget {
 }
 
 class _ErrorDetalle extends StatelessWidget {
-
   const _ErrorDetalle({required this.mensaje, required this.onReintentar});
   final String mensaje;
   final VoidCallback onReintentar;
