@@ -399,63 +399,76 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<int>(
-                  value: _duracion,
-                  items: [
-                    for (var d = 1; d <= 7; d++)
-                      DropdownMenuItem(
-                          value: d, child: Text(d == 1 ? '1 día' : '$d días')),
-                  ],
-                  onChanged: _modoBloqueado
-                      ? null
-                      : (v) => setState(() => _duracion = v ?? 3),
+          () {
+            final duracion = DropdownButtonFormField<int>(
+              value: _duracion,
+              items: [
+                for (var d = 1; d <= 7; d++)
+                  DropdownMenuItem(
+                      value: d, child: Text(d == 1 ? '1 día' : '$d días')),
+              ],
+              onChanged: _modoBloqueado
+                  ? null
+                  : (v) => setState(() => _duracion = v ?? 3),
+              decoration: const InputDecoration(
+                labelText: 'Duración',
+                helperText: 'Días que tendrá el estudiante para entregar',
+              ),
+            );
+            final presupuesto = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextFormField(
+                  controller: _pagoCtrl,
+                  enabled: !_modoBloqueado,
+                  keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    labelText: 'Duración',
-                    helperText: 'Días que tendrá el estudiante para entregar',
+                    labelText: 'Presupuesto',
+                    prefixText: 'US\$ ',
+                    helperText: 'Lo que paga la empresa',
                   ),
+                  onChanged: _modoBloqueado ? null : (_) => setState(() {}),
+                  validator: (v) {
+                    final n = int.tryParse(v ?? '');
+                    if (n == null || n < 1)
+                      return 'Escribe un pago válido en USD.';
+                    return null;
+                  },
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextFormField(
-                      controller: _pagoCtrl,
-                      enabled: !_modoBloqueado,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Presupuesto',
-                        prefixText: 'US\$ ',
-                        helperText: 'Lo que paga la empresa',
+                if (_desglosePago().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      _desglosePago(),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.inkMuted,
                       ),
-                      onChanged: _modoBloqueado ? null : (_) => setState(() {}),
-                      validator: (v) {
-                        final n = int.tryParse(v ?? '');
-                        if (n == null || n < 1)
-                          return 'Escribe un pago válido en USD.';
-                        return null;
-                      },
                     ),
-                    if (_desglosePago().isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          _desglosePago(),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.inkMuted,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+                  ),
+              ],
+            );
+            // En el teléfono van apilados: juntos no caben y el dropdown se
+            // aplasta (desbordaba 38 px en 360).
+            if (Breakpoints.deAncho(MediaQuery.sizeOf(context).width) ==
+                TipoPantalla.compacto) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  duracion,
+                  const SizedBox(height: 16),
+                  presupuesto,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: duracion),
+                const SizedBox(width: 12),
+                Expanded(child: presupuesto),
+              ],
+            );
+          }(),
           const SizedBox(height: 16),
           InkWell(
             onTap: _modoBloqueado ? null : _elegirFecha,
