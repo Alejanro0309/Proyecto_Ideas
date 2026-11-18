@@ -15,7 +15,6 @@ import '../../core/realtime/realtime_sync.dart';
 
 /// Detalle de un reto, vista empresa: `/empresa/retos/:id`.
 class EmpresaDetalleScreen extends ConsumerStatefulWidget {
-
   const EmpresaDetalleScreen({
     super.key,
     required this.retoId,
@@ -40,6 +39,7 @@ class _EmpresaDetalleScreenState extends ConsumerState<EmpresaDetalleScreen>
     initialIndex: widget.pestanaInicial.clamp(0, 3),
   );
   String _filtroCandidatos = 'pendientes';
+  bool _ordenarPorAciertos = false;
 
   @override
   void dispose() {
@@ -51,7 +51,8 @@ class _EmpresaDetalleScreenState extends ConsumerState<EmpresaDetalleScreen>
   Widget build(BuildContext context) {
     escucharRealtime(ref, (e) {
       if (esEventoDeRetos(e)) {
-        ref.read(retoGestionControllerProvider(widget.retoId).notifier)
+        ref
+            .read(retoGestionControllerProvider(widget.retoId).notifier)
             .cargar(silenciosa: true);
       }
     });
@@ -79,105 +80,110 @@ class _EmpresaDetalleScreenState extends ConsumerState<EmpresaDetalleScreen>
                           esRed: state.esErrorDeRed,
                           onReintentar: () => ref
                               .read(retoGestionControllerProvider(widget.retoId)
-                              .notifier)
+                                  .notifier)
                               .cargar(),
                         )
                       : state.reto == null
                           ? _NoEncontrado(
                               onVolver: () => context.go('/empresa/retos'))
                           : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Flexible(
-                                  child: TextButton.icon(
-                                    onPressed: () {
-                                      // Tras un F5 o un enlace directo no hay
-                                      // pila: `pop` no haría nada. `go` siempre
-                                      // lleva a "Mis retos".
-                                      if (context.canPop()) {
-                                        context.pop();
-                                      } else {
-                                        context.go('/empresa/retos');
-                                      }
-                                    },
-                                    icon: const Icon(Icons.arrow_back_rounded,
-                                        size: 18),
-                                    label: const Text('Volver a mis retos'),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: TextButton.icon(
+                                        onPressed: () {
+                                          // Tras un F5 o un enlace directo no hay
+                                          // pila: `pop` no haría nada. `go` siempre
+                                          // lleva a "Mis retos".
+                                          if (context.canPop()) {
+                                            context.pop();
+                                          } else {
+                                            context.go('/empresa/retos');
+                                          }
+                                        },
+                                        icon: const Icon(
+                                            Icons.arrow_back_rounded,
+                                            size: 18),
+                                        label: const Text('Volver a mis retos'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                _Cabecera(reto: state.reto!),
+                                const SizedBox(height: 24),
+                                TabBar(
+                                  controller: _tabs,
+                                  isScrollable: true,
+                                  labelColor: AppColors.navy900,
+                                  unselectedLabelColor: AppColors.inkMuted,
+                                  indicatorColor: AppColors.orange,
+                                  tabs: const [
+                                    Tab(text: 'Resumen'),
+                                    Tab(text: 'Candidatos'),
+                                    Tab(text: 'En curso'),
+                                    Tab(text: 'Entregas'),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                SizedBox(
+                                  height: 900,
+                                  child: TabBarView(
+                                    controller: _tabs,
+                                    children: [
+                                      _PestanaResumen(reto: state.reto!),
+                                      _PestanaCandidatos(
+                                        state: state,
+                                        filtro: _filtroCandidatos,
+                                        ordenarPorAciertos: _ordenarPorAciertos,
+                                        onFiltro: (f) => setState(
+                                            () => _filtroCandidatos = f),
+                                        onOrdenarPorAciertos: (v) => setState(
+                                            () => _ordenarPorAciertos = v),
+                                        onReintentar: () => ref
+                                            .read(retoGestionControllerProvider(
+                                                    widget.retoId)
+                                                .notifier)
+                                            .cargarCandidatos(),
+                                      ),
+                                      _PestanaParticipantes(
+                                        participantes: state.participantes
+                                            .where(
+                                                (p) => p.estado == 'aceptado')
+                                            .toList(),
+                                        cargando: state.cargandoParticipantes,
+                                        error: state.errorParticipantes,
+                                        detalle: state.detalleParticipantes,
+                                        esRed: state.esRedParticipantes,
+                                        onReintentar: () => ref
+                                            .read(retoGestionControllerProvider(
+                                                    widget.retoId)
+                                                .notifier)
+                                            .cargarParticipantes(),
+                                      ),
+                                      _PestanaEntregas(
+                                        participantes: state.participantes
+                                            .where((p) =>
+                                                p.estado == 'entregado' ||
+                                                p.estado == 'completado')
+                                            .toList(),
+                                        cargando: state.cargandoParticipantes,
+                                        error: state.errorParticipantes,
+                                        detalle: state.detalleParticipantes,
+                                        esRed: state.esRedParticipantes,
+                                        onReintentar: () => ref
+                                            .read(retoGestionControllerProvider(
+                                                    widget.retoId)
+                                                .notifier)
+                                            .cargarParticipantes(),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 16),
-                            _Cabecera(reto: state.reto!),
-                            const SizedBox(height: 24),
-                            TabBar(
-                              controller: _tabs,
-                              isScrollable: true,
-                              labelColor: AppColors.navy900,
-                              unselectedLabelColor: AppColors.inkMuted,
-                              indicatorColor: AppColors.orange,
-                              tabs: const [
-                                Tab(text: 'Resumen'),
-                                Tab(text: 'Candidatos'),
-                                Tab(text: 'En curso'),
-                                Tab(text: 'Entregas'),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            SizedBox(
-                              height: 900,
-                              child: TabBarView(
-                                controller: _tabs,
-                                children: [
-                                  _PestanaResumen(reto: state.reto!),
-                                  _PestanaCandidatos(
-                                    state: state,
-                                    filtro: _filtroCandidatos,
-                                    onFiltro: (f) => setState(
-                                        () => _filtroCandidatos = f),
-                                    onReintentar: () => ref
-                                        .read(retoGestionControllerProvider(
-                                            widget.retoId)
-                                        .notifier)
-                                        .cargarCandidatos(),
-                                  ),
-                                  _PestanaParticipantes(
-                                    participantes: state.participantes
-                                        .where((p) => p.estado == 'aceptado')
-                                        .toList(),
-                                    cargando: state.cargandoParticipantes,
-                                    error: state.errorParticipantes,
-                                    detalle: state.detalleParticipantes,
-                                    esRed: state.esRedParticipantes,
-                                    onReintentar: () => ref
-                                        .read(retoGestionControllerProvider(
-                                            widget.retoId)
-                                        .notifier)
-                                        .cargarParticipantes(),
-                                  ),
-                                  _PestanaEntregas(
-                                    participantes: state.participantes
-                                        .where((p) =>
-                                            p.estado == 'entregado' ||
-                                            p.estado == 'completado')
-                                        .toList(),
-                                    cargando: state.cargandoParticipantes,
-                                    error: state.errorParticipantes,
-                                    detalle: state.detalleParticipantes,
-                                    esRed: state.esRedParticipantes,
-                                    onReintentar: () => ref
-                                        .read(retoGestionControllerProvider(
-                                            widget.retoId)
-                                        .notifier)
-                                        .cargarParticipantes(),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
             ),
           ),
         ),
@@ -187,7 +193,6 @@ class _EmpresaDetalleScreenState extends ConsumerState<EmpresaDetalleScreen>
 }
 
 class _Cabecera extends StatelessWidget {
-
   const _Cabecera({required this.reto});
   final RetoEditable reto;
 
@@ -272,7 +277,6 @@ class _Cabecera extends StatelessWidget {
 }
 
 class _BadgeEstado extends StatelessWidget {
-
   const _BadgeEstado({required this.estado});
   final String estado;
 
@@ -308,7 +312,6 @@ class _BadgeEstado extends StatelessWidget {
 }
 
 class _PestanaResumen extends StatelessWidget {
-
   const _PestanaResumen({required this.reto});
   final RetoEditable reto;
 
@@ -405,16 +408,19 @@ class _PestanaResumen extends StatelessWidget {
 }
 
 class _PestanaCandidatos extends ConsumerWidget {
-
   const _PestanaCandidatos({
     required this.state,
     required this.filtro,
+    required this.ordenarPorAciertos,
     required this.onFiltro,
+    required this.onOrdenarPorAciertos,
     required this.onReintentar,
   });
   final RetoGestionState state;
   final String filtro;
+  final bool ordenarPorAciertos;
   final ValueChanged<String> onFiltro;
+  final ValueChanged<bool> onOrdenarPorAciertos;
   final VoidCallback onReintentar;
 
   @override
@@ -432,15 +438,19 @@ class _PestanaCandidatos extends ConsumerWidget {
       );
     }
 
-    final candidatos = switch (filtro) {
-      'pendientes' =>
-        state.candidatos.where((c) => c.estado == 'pendiente').toList(),
-      'seleccionados' =>
-        state.candidatos.where((c) => c.estado == 'seleccionada').toList(),
-      'descartados' =>
-        state.candidatos.where((c) => c.estado == 'descartada').toList(),
-      _ => state.candidatos,
-    };
+    final candidatos = [
+      ...switch (filtro) {
+        'pendientes' => state.candidatos.where((c) => c.estado == 'pendiente'),
+        'seleccionados' =>
+          state.candidatos.where((c) => c.estado == 'seleccionada'),
+        'descartados' =>
+          state.candidatos.where((c) => c.estado == 'descartada'),
+        _ => state.candidatos,
+      },
+    ];
+    if (ordenarPorAciertos) {
+      candidatos.sort((a, b) => b.aciertos.compareTo(a.aciertos));
+    }
 
     return SingleChildScrollView(
       child: Column(
@@ -459,6 +469,11 @@ class _PestanaCandidatos extends ConsumerWidget {
                   selected: filtro == f,
                   onSelected: (_) => onFiltro(f),
                 ),
+              FilterChip(
+                label: const Text('Ordenar por aciertos'),
+                selected: ordenarPorAciertos,
+                onSelected: onOrdenarPorAciertos,
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -482,7 +497,6 @@ class _PestanaCandidatos extends ConsumerWidget {
 }
 
 class _CandidatoCard extends ConsumerWidget {
-
   const _CandidatoCard({required this.candidato});
   final Candidato candidato;
 
@@ -531,6 +545,13 @@ class _CandidatoCard extends ConsumerWidget {
                   texto: 'Carnet registrado',
                   color: AppColors.success,
                 ),
+              if (candidato.preguntasConClave > 0)
+                _ChipInfo(
+                  icono: Icons.task_alt,
+                  texto: '${candidato.aciertos} de '
+                      '${candidato.preguntasConClave} correctas',
+                  color: AppColors.success,
+                ),
               _ChipInfo(
                 icono: Icons.emoji_events_outlined,
                 texto: '${candidato.retosCompletados} retos completados',
@@ -552,26 +573,7 @@ class _CandidatoCard extends ConsumerWidget {
               for (final r in candidato.respuestas)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${r.orden}. ${r.pregunta}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navy900,
-                        ),
-                      ),
-                      Text(
-                        r.respuesta,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.inkMuted,
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: _RespuestaPregunta(respuesta: r),
                 ),
             ],
           ),
@@ -677,8 +679,99 @@ class _CandidatoCard extends ConsumerWidget {
   }
 }
 
-class _PestanaParticipantes extends StatelessWidget {
+/// Respuesta de un candidato: con ✓/✗ si la pregunta tiene clave; el texto
+/// completo del desarrollo con "Ver más".
+class _RespuestaPregunta extends StatefulWidget {
+  const _RespuestaPregunta({required this.respuesta});
+  final RespuestaPregunta respuesta;
 
+  @override
+  State<_RespuestaPregunta> createState() => _RespuestaPreguntaState();
+}
+
+class _RespuestaPreguntaState extends State<_RespuestaPregunta> {
+  bool _expandida = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.respuesta;
+    final conClave = r.acierto != null && (r.esSeleccion || r.esVerdaderoFalso);
+    final esLarga = r.respuesta.length > 200;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${r.orden}. ${r.pregunta}',
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppColors.navy900,
+          ),
+        ),
+        const SizedBox(height: 2),
+        if (conClave) ...[
+          Text(r.respuesta, style: const TextStyle(fontSize: 13)),
+          const SizedBox(height: 4),
+          _badgeAcierto(r.acierto!),
+        ] else if (r.esDesarrollo) ...[
+          Text(
+            r.respuesta,
+            maxLines: _expandida ? null : 3,
+            overflow: _expandida ? TextOverflow.visible : TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, color: AppColors.inkMuted),
+          ),
+          if (esLarga)
+            GestureDetector(
+              onTap: () => setState(() => _expandida = !_expandida),
+              child: Text(
+                _expandida ? 'Ver menos' : 'Ver más',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.infoText,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+        ] else
+          Text(
+            r.respuesta,
+            style: const TextStyle(fontSize: 13, color: AppColors.inkMuted),
+          ),
+      ],
+    );
+  }
+
+  Widget _badgeAcierto(bool ok) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: ok ? AppColors.successBg : AppColors.dangerBg,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            ok ? Icons.check_circle : Icons.cancel,
+            size: 14,
+            color: ok ? AppColors.success : AppColors.error,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            ok ? '✓ Correcta' : '✗ Incorrecta',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: ok ? AppColors.success : AppColors.error,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PestanaParticipantes extends StatelessWidget {
   const _PestanaParticipantes({
     required this.participantes,
     required this.cargando,
@@ -725,7 +818,6 @@ class _PestanaParticipantes extends StatelessWidget {
 }
 
 class _ParticipanteCard extends StatelessWidget {
-
   const _ParticipanteCard({required this.participante});
   final Participante participante;
 
@@ -834,7 +926,6 @@ class _ParticipanteCard extends StatelessWidget {
 }
 
 class _PestanaEntregas extends ConsumerWidget {
-
   const _PestanaEntregas({
     required this.participantes,
     required this.cargando,
@@ -914,7 +1005,6 @@ class _PestanaEntregas extends ConsumerWidget {
 }
 
 class _EntregaCard extends ConsumerWidget {
-
   const _EntregaCard({required this.participante, this.aprobada = false});
   final Participante participante;
   final bool aprobada;
@@ -1169,7 +1259,6 @@ class _EntregaCard extends ConsumerWidget {
 }
 
 class _BadgeEstadoCandidato extends StatelessWidget {
-
   const _BadgeEstadoCandidato({required this.estado});
   final String estado;
 
@@ -1204,7 +1293,6 @@ class _BadgeEstadoCandidato extends StatelessWidget {
 }
 
 class _ChipInfo extends StatelessWidget {
-
   const _ChipInfo({
     required this.icono,
     required this.texto,
@@ -1242,7 +1330,6 @@ class _ChipInfo extends StatelessWidget {
 }
 
 class _CajaVacia extends StatelessWidget {
-
   const _CajaVacia({required this.texto});
   final String texto;
 
@@ -1266,7 +1353,6 @@ class _CajaVacia extends StatelessWidget {
 }
 
 class _NoEncontrado extends StatelessWidget {
-
   const _NoEncontrado({required this.onVolver});
   final VoidCallback onVolver;
 

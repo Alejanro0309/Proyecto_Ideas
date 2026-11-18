@@ -72,7 +72,91 @@ class _ControladorFalso extends RetoGestionController {
   Future<void> cargar({bool silenciosa = false}) async {}
 
   @override
-  Future<String?> seleccionar(String postulacionId, String nombre) async => null;
+  Future<String?> seleccionar(String postulacionId, String nombre) async =>
+      null;
+
+  @override
+  Future<String?> descartar(String postulacionId) async => null;
+
+  @override
+  Future<String?> aprobar(String aceptacionId,
+          {required int calificacion, String? comentario}) async =>
+      null;
+
+  @override
+  Future<String?> devolver(String aceptacionId, String comentario) async =>
+      null;
+}
+
+/// Igual, pero con respuestas con clave para probar ✓/✗.
+class _ControladorFalsoConClave extends RetoGestionController {
+  _ControladorFalsoConClave() : super(_RepoFalso(), 'r1') {
+    state = RetoGestionState(
+      isLoading: false,
+      cargandoCandidatos: false,
+      cargandoParticipantes: false,
+      reto: RetoEditable(
+        id: 'r1',
+        titulo: 'Excel de finanzas',
+        descripcion: 'Analiza datos en Excel.',
+        entregables: const ['Archivo de Excel'],
+        areaSlug: 'datos',
+        areaNombre: 'Datos',
+        duracionDias: 7,
+        presupuestoUsd: 100,
+        fechaLimite: DateTime.utc(2026, 11, 30),
+        estado: 'publicado',
+        cupos: 3,
+        habilidades: const ['excel'],
+        preguntas: const [],
+        bloqueado: false,
+      ),
+      candidatos: [
+        Candidato(
+          postulacionId: 'p2',
+          nombre: 'Luis',
+          apellido: 'Gómez',
+          carnetRegistrado: true,
+          retosCompletados: 2,
+          calificacionPromedio: 4,
+          estado: 'pendiente',
+          respuestas: [
+            RespuestaPregunta(
+              orden: 1,
+              pregunta: '¿Qué sabes de Excel?',
+              respuesta: 'Mucho',
+              tipo: TipoPregunta.seleccionSimple,
+              acierto: true,
+            ),
+            RespuestaPregunta(
+              orden: 2,
+              pregunta: '¿El Excel usa tablas dinámicas?',
+              respuesta: 'Falso',
+              tipo: TipoPregunta.verdaderoFalso,
+              acierto: false,
+            ),
+            RespuestaPregunta(
+              orden: 3,
+              pregunta: 'Cuéntanos tu idea',
+              respuesta: 'a' * 250,
+              tipo: TipoPregunta.desarrollo,
+            ),
+          ],
+          creadoEn: DateTime.utc(2026, 11, 10),
+          preguntasConClave: 2,
+          aciertos: 1,
+        ),
+      ],
+      participantes: const [],
+    );
+  }
+
+  @override
+  Future<void> cargar({bool silenciosa = false}) async {}
+
+  @override
+  Future<String?> seleccionar(String postulacionId, String nombre) async =>
+      null;
 
   @override
   Future<String?> descartar(String postulacionId) async => null;
@@ -141,6 +225,38 @@ void main() {
       findsOneWidget,
       reason: 'Las respuestas del candidato deben verse al expandir.',
     );
+  });
+
+  testWidgets('Las respuestas con clave muestran ✓/✗ y los aciertos',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          retoGestionControllerProvider.overrideWith(
+            (ref, retoId) => _ControladorFalsoConClave(),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: appRouter),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+
+    appRouter.go('/empresa/retos/r1?pestana=1');
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Luis Gómez'), findsOneWidget);
+    expect(find.text('1 de 2 correctas'), findsOneWidget);
+
+    await tester.tap(find.text('Respuestas'));
+    await tester.pumpAndSettle();
+    expect(find.text('✓ Correcta'), findsOneWidget);
+    expect(find.text('✗ Incorrecta'), findsOneWidget);
+    expect(find.text('Ver más'), findsOneWidget);
   });
 }
 
