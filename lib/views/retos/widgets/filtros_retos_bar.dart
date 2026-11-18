@@ -5,6 +5,7 @@ import '../../../../controllers/retos_controller.dart';
 import '../../../../models/reto_filtros.dart';
 import 'habilidad_autocomplete.dart';
 import 'select_field.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// Barra de filtros de "Explorar retos": Área, Habilidad, Duración y
 /// Presupuesto. Se adapta al ancho: 4 en fila, 2×2 o columna plegable.
@@ -30,7 +31,7 @@ class FiltrosRetosBar extends StatelessWidget {
     ];
 
     Widget content;
-    if (width >= 1024) {
+    if (Breakpoints.deAncho(width) == TipoPantalla.ancho) {
       // Una fila de 4 controles del mismo ancho.
       content = Row(
         children: [
@@ -40,7 +41,7 @@ class FiltrosRetosBar extends StatelessWidget {
           ],
         ],
       );
-    } else if (width >= 600) {
+    } else if (Breakpoints.deAncho(width) == TipoPantalla.medio) {
       // 2 × 2.
       content = Column(
         children: [

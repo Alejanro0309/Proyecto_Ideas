@@ -23,6 +23,7 @@ import '../../widgets/section_header.dart' show RumboSkeleton;
 import '../../widgets/section_header.dart' show AnimatedProgressBar;
 import '../../../core/utils/comision.dart';
 import 'formulario_postulacion.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// Pantalla de detalle de un reto: `/retos/:id`.
 class RetoDetalleScreen extends ConsumerWidget {
@@ -33,7 +34,7 @@ class RetoDetalleScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(retoDetalleControllerProvider(id));
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 900;
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
 
     // El logo se pide UNA vez al abrir (el Panel no lo había cargado). El caché
     // ignora la petición si ese reto ya se consultó.

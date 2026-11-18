@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/rumbo_button.dart';
+import '../../../core/theme/breakpoints.dart';
 
 /// Hero de la landing: texto a la izquierda, tarjetas de muestra a la derecha.
 class HeroSection extends StatelessWidget {
@@ -18,7 +19,7 @@ class HeroSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 840;
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
 
     return Container(
       width: double.infinity,
@@ -80,7 +81,7 @@ class _HeroText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 840;
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
     final h1Size = isDesktop ? 56.0 : 36.0;
 
     return Semantics(

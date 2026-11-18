@@ -13,6 +13,7 @@ import '../widgets/reto_card.dart';
 import '../widgets/section_header.dart' show RumboSkeleton;
 import 'widgets/filtros_retos_bar.dart';
 import '../../core/realtime/realtime_sync.dart';
+import '../../core/theme/breakpoints.dart';
 
 /// Pantalla "Explorar retos": filtros, paginación y estados de la sección.
 class ExplorarRetosScreen extends ConsumerStatefulWidget {
@@ -58,7 +59,7 @@ class _ExplorarRetosScreenState extends ConsumerState<ExplorarRetosScreen> {
     });
     final state = ref.watch(retosControllerProvider);
     final controller = ref.read(retosControllerProvider.notifier);
-    final isDesktop = MediaQuery.sizeOf(context).width >= 840;
+    final isDesktop = Breakpoints.deAncho(MediaQuery.sizeOf(context).width) == TipoPantalla.ancho;
 
     // Los logos se piden UNA vez por página de resultados (nunca por tarjeta).
     // El caché ignora los ids ya consultados, así que "cargar más" solo pide

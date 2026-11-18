@@ -7,6 +7,7 @@ import '../../../config/router/app_router.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/rumbo_card.dart';
 import '../../widgets/rumbo_button.dart';
+import '../../../core/theme/breakpoints.dart';
 class RoleCardsSection extends StatelessWidget {
 
   const RoleCardsSection({
@@ -22,7 +23,7 @@ class RoleCardsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 720;
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
 
     return Center(
       child: ConstrainedBox(

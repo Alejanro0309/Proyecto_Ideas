@@ -12,6 +12,7 @@ import '../../../utils/fecha_es.dart';
 import '../widgets/rumbo_card.dart';
 import '../widgets/rumbo_chips.dart';
 import '../../core/realtime/realtime_sync.dart';
+import '../../core/theme/breakpoints.dart';
 
 /// Detalle de un reto, vista empresa: `/empresa/retos/:id`.
 class EmpresaDetalleScreen extends ConsumerStatefulWidget {
@@ -58,7 +59,7 @@ class _EmpresaDetalleScreenState extends ConsumerState<EmpresaDetalleScreen>
     });
     final state = ref.watch(retoGestionControllerProvider(widget.retoId));
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 900;
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
 
     return Scaffold(
       backgroundColor: AppColors.cream,

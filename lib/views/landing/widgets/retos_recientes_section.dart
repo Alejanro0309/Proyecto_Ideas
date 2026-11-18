@@ -8,6 +8,7 @@ import '../../data/sample_data.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/reto_card.dart';
 import '../../widgets/section_header.dart';
+import '../../../core/theme/breakpoints.dart';
 class RetosRecientesSection extends StatelessWidget {
 
   const RetosRecientesSection({super.key, required this.sectionKey});
@@ -16,7 +17,7 @@ class RetosRecientesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 840;
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
 
     return Center(
       child: ConstrainedBox(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/rumbo_card.dart';
+import '../../../core/theme/breakpoints.dart';
 
 class ComoFuncionaSection extends StatelessWidget {
 
@@ -35,7 +36,7 @@ class ComoFuncionaSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 840;
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
 
     return Container(
       key: sectionKey,

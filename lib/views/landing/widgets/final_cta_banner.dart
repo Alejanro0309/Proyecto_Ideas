@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 
 import '../../widgets/rumbo_button.dart';
+import '../../../core/theme/breakpoints.dart';
 
 class FinalCtaBanner extends StatelessWidget {
   const FinalCtaBanner({
@@ -16,7 +17,7 @@ class FinalCtaBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 720;
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
 
     return Center(
       child: ConstrainedBox(

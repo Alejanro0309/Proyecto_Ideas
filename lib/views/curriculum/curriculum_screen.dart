@@ -21,6 +21,7 @@ import '../widgets/rumbo_button.dart';
 import '../widgets/rumbo_card.dart';
 import '../widgets/rumbo_chips.dart';
 import '../widgets/section_header.dart';
+import '../../core/theme/breakpoints.dart';
 
 /// Pantalla "Mi Currículum Rumbo" del estudiante.
 ///
@@ -33,7 +34,7 @@ class CurriculumScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 900;
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
     final state = ref.watch(miCurriculoControllerProvider);
 
     return Scaffold(

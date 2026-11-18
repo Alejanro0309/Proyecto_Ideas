@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../widgets/rumbo_logo.dart';
 import 'widgets/auth_card.dart';
 import 'widgets/forgot_password_sheet.dart';
+import '../../core/theme/breakpoints.dart';
 
 /// Pantalla de autenticación de RUMBO con dos modos: Ingresar y Crear cuenta.
 ///
@@ -44,7 +45,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       backgroundColor: AppColors.navy900,
       resizeToAvoidBottomInset: true,
       body: SafeArea(
-        child: width >= 1024
+        child: Breakpoints.deAncho(width) == TipoPantalla.ancho
             ? Row(
                 children: [
                   // Panel lateral con el lema (solo en escritorio).

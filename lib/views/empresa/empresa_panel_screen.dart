@@ -15,6 +15,7 @@ import '../widgets/rumbo_button.dart';
 import '../widgets/rumbo_card.dart';
 import '../widgets/section_header.dart';
 import '../../core/realtime/realtime_sync.dart';
+import '../../core/theme/breakpoints.dart';
 
 /// Panel de empresa: `/empresa`.
 ///
@@ -34,7 +35,7 @@ class EmpresaPanelScreen extends ConsumerWidget {
     final state = ref.watch(empresaRetosControllerProvider);
     final contadores = state.contadores;
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 900;
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
     final cols = width >= 700 ? 4 : 2;
 
     return Scaffold(

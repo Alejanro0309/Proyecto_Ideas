@@ -14,6 +14,7 @@ import '../../../utils/fecha_es.dart';
 import '../../widgets/rumbo_button.dart';
 import '../../widgets/rumbo_card.dart';
 import '../../widgets/section_header.dart' show RumboSkeleton;
+import '../../../core/theme/breakpoints.dart';
 
 /// Pantalla de revisión de entregas, para empresa y admin: `/revisiones`.
 class RevisionesScreen extends ConsumerStatefulWidget {
@@ -75,7 +76,7 @@ class _RevisionesScreenState extends ConsumerState<RevisionesScreen> {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 840;
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
 
     return Scaffold(
       backgroundColor: AppColors.cream,

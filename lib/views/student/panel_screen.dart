@@ -24,6 +24,7 @@ import 'widgets/notifications_card.dart';
 import 'widgets/profile_banner.dart';
 import '../../core/utils/comision.dart';
 import '../../core/realtime/realtime_sync.dart';
+import '../../core/theme/breakpoints.dart';
 
 /// Panel del estudiante (pestaña "Panel").
 class PanelScreen extends ConsumerWidget {
@@ -44,7 +45,7 @@ class PanelScreen extends ConsumerWidget {
       }
     });
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 840;
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
 
     return Scaffold(
       backgroundColor: AppColors.cream,

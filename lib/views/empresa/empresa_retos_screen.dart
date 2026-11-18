@@ -11,6 +11,7 @@ import '../widgets/rumbo_button.dart';
 import '../widgets/rumbo_card.dart';
 import '../widgets/rumbo_chips.dart';
 import '../../core/realtime/realtime_sync.dart';
+import '../../core/theme/breakpoints.dart';
 
 /// Mis retos de la empresa: `/empresa/retos`.
 class EmpresaRetosScreen extends ConsumerStatefulWidget {
@@ -56,7 +57,7 @@ class _EmpresaRetosScreenState extends ConsumerState<EmpresaRetosScreen> {
     });
     final state = ref.watch(empresaRetosControllerProvider);
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 900;
+    final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;
 
     final retos = _filtrar(state.retos);
 
