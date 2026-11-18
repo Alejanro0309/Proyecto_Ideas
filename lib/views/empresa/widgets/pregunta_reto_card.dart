@@ -202,6 +202,15 @@ class _PreguntaRetoCardState extends State<PreguntaRetoCard> {
     );
   }
 
+  bool _esRepetida(int j) {
+    final texto = _opcionCtrls[j].text.trim().toLowerCase();
+    if (texto.isEmpty) return false;
+    return _opcionCtrls
+            .where((c) => c.text.trim().toLowerCase() == texto)
+            .length >
+        1;
+  }
+
   List<Widget> _opciones() {
     final p = widget.pregunta;
     return [
@@ -235,6 +244,7 @@ class _PreguntaRetoCardState extends State<PreguntaRetoCard> {
                   decoration: InputDecoration(
                     labelText: 'Opción ${j + 1}',
                     counterText: '',
+                    errorText: _esRepetida(j) ? 'Repetida' : null,
                   ),
                   onChanged: (_) => _emitir(),
                 ),

@@ -346,6 +346,19 @@ void main() {
       expect(nota.value.correcta, 'B');
       expect(find.textContaining('El estudiante no la ve'), findsOneWidget);
     });
+
+    testWidgets('las opciones repetidas se marcan en rojo', (tester) async {
+      await pumpCard(
+        tester,
+        const PreguntaReto(
+          orden: 1,
+          tipo: TipoPregunta.seleccionSimple,
+          enunciado: '¿Qué sabes?',
+          opciones: ['A', 'a'],
+        ),
+      );
+      expect(find.text('Repetida'), findsNWidgets(2));
+    });
   });
 
   group('PreguntasSugeridasSheet', () {
