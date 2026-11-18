@@ -4,6 +4,8 @@ import '../models/mi_reto.dart';
 import '../models/reto.dart';
 import '../models/reto_detalle.dart';
 import '../models/reto_empresa.dart';
+import '../models/pregunta_reto.dart';
+import '../models/pregunta_sugerida.dart';
 import '../models/reto_filtros.dart';
 import '../models/revision.dart';
 import '../core/utils/comision.dart';
@@ -56,6 +58,12 @@ class EntregablesInvalidosException implements Exception {}
 
 class PreguntasInvalidasException implements Exception {}
 
+class PreguntaTipoInvalidoException implements Exception {}
+
+class PreguntaOpcionesInvalidasException implements Exception {}
+
+class PreguntaCorrectaInvalidaException implements Exception {}
+
 class DatosInvalidosException implements Exception {}
 
 class RetoYaAceptadoException implements Exception {}
@@ -81,7 +89,7 @@ String traducirErrorServidor(String code, String message) {
     'SOLO_ESTUDIANTES' => 'Las cuentas de empresa no pueden postularse.',
     'RESPUESTA_FALTANTE' => 'Responde las 3 preguntas.',
     'RESPUESTA_INVALIDA' =>
-      'Revisa tus respuestas (texto de 3 a 300 caracteres).',
+      'Revisa tus respuestas (el desarrollo debe tener entre 10 y 1000 caracteres).',
     'ESTADO_INVALIDO' => 'Esto ya cambió. Actualiza la pantalla.',
     'POSTULACION_NO_ENCONTRADA' ||
     'ACEPTACION_NO_ENCONTRADA' =>
@@ -96,7 +104,14 @@ String traducirErrorServidor(String code, String message) {
     'FECHA_INVALIDA' => 'La fecha límite no puede ser anterior a hoy.',
     'ENTREGABLES_INVALIDOS' =>
       'Agrega de 1 a 8 entregables (máx. 140 caracteres cada uno).',
-    'PREGUNTAS_INVALIDAS' => 'Completa las 3 preguntas.',
+    'PREGUNTAS_INVALIDAS' =>
+      'Completa las 3 preguntas (el enunciado de 5 a 250 caracteres).',
+    'PREGUNTA_TIPO_INVALIDO' => 'Elige el tipo de cada pregunta.',
+    'PREGUNTA_OPCIONES_INVALIDAS' =>
+      'Cada pregunta de selección simple necesita de 2 a 6 opciones distintas '
+          '(hasta 80 caracteres cada una).',
+    'PREGUNTA_CORRECTA_INVALIDA' =>
+      'La respuesta correcta no coincide con las opciones.',
     'DATOS_INVALIDOS' ||
     '23514' =>
       'Hay datos con formato inválido. Revísalos.',
@@ -120,7 +135,8 @@ String traducirExcepcion(Object e) => switch (e) {
       CuposInvalidosException() =>
         'Los cupos no pueden ser menos que los estudiantes ya seleccionados.',
       YaPostuladoException() => 'Ya te postulaste a este reto.',
-      SoloEstudiantesException() => 'Las cuentas de empresa no pueden postularse.',
+      SoloEstudiantesException() =>
+        'Las cuentas de empresa no pueden postularse.',
       RespuestaFaltanteException() => 'Responde las 3 preguntas.',
       RespuestaInvalidaException() =>
         'Revisa tus respuestas (texto de 3 a 300 caracteres).',
@@ -138,7 +154,14 @@ String traducirExcepcion(Object e) => switch (e) {
         'La fecha límite no puede ser anterior a hoy.',
       EntregablesInvalidosException() =>
         'Agrega de 1 a 8 entregables (máx. 140 caracteres cada uno).',
-      PreguntasInvalidasException() => 'Completa las 3 preguntas.',
+      PreguntasInvalidasException() =>
+        'Completa las 3 preguntas (el enunciado de 5 a 250 caracteres).',
+      PreguntaTipoInvalidoException() => 'Elige el tipo de cada pregunta.',
+      PreguntaOpcionesInvalidasException() =>
+        'Cada pregunta de selección simple necesita de 2 a 6 opciones distintas '
+            '(hasta 80 caracteres cada una).',
+      PreguntaCorrectaInvalidaException() =>
+        'La respuesta correcta no coincide con las opciones.',
       DatosInvalidosException() => 'Hay datos con formato inválido. Revísalos.',
       RetoYaAceptadoException() => 'Este reto ya fue aceptado.',
       ChecklistIncompletoException() =>
@@ -179,6 +202,15 @@ Never _lanzar(PostgrestException e) {
   if (m.contains('ENTREGABLES_INVALIDOS'))
     throw EntregablesInvalidosException();
   if (m.contains('PREGUNTAS_INVALIDAS')) throw PreguntasInvalidasException();
+  if (m.contains('PREGUNTA_TIPO_INVALIDO')) {
+    throw PreguntaTipoInvalidoException();
+  }
+  if (m.contains('PREGUNTA_OPCIONES_INVALIDAS')) {
+    throw PreguntaOpcionesInvalidasException();
+  }
+  if (m.contains('PREGUNTA_CORRECTA_INVALIDA')) {
+    throw PreguntaCorrectaInvalidaException();
+  }
   if (m.contains('DATOS_INVALIDOS')) throw DatosInvalidosException();
   if (m.contains('RETO_YA_ACEPTADO')) throw RetoYaAceptadoException();
   if (m.contains('CHECKLIST_INCOMPLETO')) throw ChecklistIncompletoException();
@@ -366,6 +398,36 @@ class RetosRepository {
     }
   }
 
+  /// Preguntas del reto para editarlas. Esta función SÍ trae la respuesta
+  /// correcta (el detalle normal no).
+  Future<List<PreguntaReto>> preguntasRetoEmpresa(String retoId) async {
+    try {
+      final data = await _client
+          .rpc('preguntas_reto_empresa', params: {'p_reto_id': retoId});
+      return ((data as List?) ?? const [])
+          .cast<Map<String, dynamic>>()
+          .map(PreguntaReto.fromJson)
+          .toList();
+    } on PostgrestException catch (e) {
+      _lanzar(e);
+    }
+  }
+
+  /// Banco de preguntas sugeridas (solo lo leen empresa/admin). Se carga una
+  /// vez y se guarda en memoria.
+  Future<List<PreguntaSugerida>> preguntasSugeridas() async {
+    final data = await _client
+        .from('preguntas_sugeridas')
+        .select('id, tipo, enunciado, opciones, correcta, categoria, '
+            'area_slug, orden')
+        .eq('activa', true)
+        .order('orden');
+    return (data as List)
+        .cast<Map<String, dynamic>>()
+        .map(PreguntaSugerida.fromJson)
+        .toList();
+  }
+
   Future<void> publicarReto(String retoId) =>
       _rpc('publicar_reto', {'p_reto_id': retoId});
 
@@ -387,8 +449,8 @@ class RetosRepository {
 
   Future<List<Participante>> participantesReto(String retoId) async {
     try {
-      final data =
-          await _client.rpc('participantes_reto', params: {'p_reto_id': retoId});
+      final data = await _client
+          .rpc('participantes_reto', params: {'p_reto_id': retoId});
       return _mapearFilas(data, Participante.fromJson);
     } on PostgrestException catch (e) {
       _lanzar(e);

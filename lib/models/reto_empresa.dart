@@ -26,7 +26,6 @@ enum EstadoVisibleReto { borrador, cerrado, enCurso, publicado }
 
 /// Reto de la empresa con contadores (función `mis_retos_empresa`).
 class RetoEmpresa extends Equatable {
-
   const RetoEmpresa({
     required this.id,
     required this.titulo,
@@ -53,7 +52,8 @@ class RetoEmpresa extends Equatable {
         duracionDias: (j['duracion_dias'] as num?)?.toInt() ?? 0,
         fechaLimite: _parseFechaObligatorio(j['fecha_limite']),
         creadoEn: _parseFechaObligatorio(j['creado_en']),
-        candidatosPendientes: (j['candidatos_pendientes'] as num?)?.toInt() ?? 0,
+        candidatosPendientes:
+            (j['candidatos_pendientes'] as num?)?.toInt() ?? 0,
         enCurso: (j['en_curso'] as num?)?.toInt() ?? 0,
         enRevision: (j['en_revision'] as num?)?.toInt() ?? 0,
         completados: (j['completados'] as num?)?.toInt() ?? 0,
@@ -93,7 +93,8 @@ class RetoEmpresa extends Equatable {
   EstadoVisibleReto get estadoVisible {
     if (estado == 'borrador') return EstadoVisibleReto.borrador;
     if (cerradoPorServidor) return EstadoVisibleReto.cerrado;
-    if (!tieneTrabajoActivo && completados > 0) return EstadoVisibleReto.cerrado;
+    if (!tieneTrabajoActivo && completados > 0)
+      return EstadoVisibleReto.cerrado;
     if (tieneTrabajoActivo) return EstadoVisibleReto.enCurso;
     return EstadoVisibleReto.publicado;
   }
@@ -117,7 +118,6 @@ class RetoEmpresa extends Equatable {
 
 /// Reto editable (función `detalle_reto_empresa`).
 class RetoEditable extends Equatable {
-
   const RetoEditable({
     required this.id,
     required this.titulo,
@@ -139,8 +139,7 @@ class RetoEditable extends Equatable {
         id: (j['id'] as String?) ?? '',
         titulo: (j['titulo'] as String?) ?? 'Sin título',
         descripcion: (j['descripcion'] as String?) ?? '',
-        entregables: List<String>.from(
-            (j['entregables'] as List?) ?? const []),
+        entregables: List<String>.from((j['entregables'] as List?) ?? const []),
         areaSlug: (j['area_slug'] as String?) ?? '',
         areaNombre: (j['area_nombre'] as String?) ?? '',
         duracionDias: (j['duracion_dias'] as num?)?.toInt() ?? 0,
@@ -148,8 +147,7 @@ class RetoEditable extends Equatable {
         fechaLimite: _parseFechaObligatorio(j['fecha_limite']),
         estado: (j['estado'] as String?) ?? 'borrador',
         cupos: (j['cupos'] as num?)?.toInt() ?? 0,
-        habilidades: List<String>.from(
-            (j['habilidades'] as List?) ?? const []),
+        habilidades: List<String>.from((j['habilidades'] as List?) ?? const []),
         preguntas: ((j['preguntas'] as List?) ?? const [])
             .map((e) => PreguntaReto.fromJson(e as Map<String, dynamic>))
             .toList(),
@@ -170,17 +168,35 @@ class RetoEditable extends Equatable {
   final List<PreguntaReto> preguntas;
   final bool bloqueado;
 
+  RetoEditable copyWith({List<PreguntaReto>? preguntas}) => RetoEditable(
+        id: id,
+        titulo: titulo,
+        descripcion: descripcion,
+        entregables: entregables,
+        areaSlug: areaSlug,
+        areaNombre: areaNombre,
+        duracionDias: duracionDias,
+        presupuestoUsd: presupuestoUsd,
+        fechaLimite: fechaLimite,
+        estado: estado,
+        cupos: cupos,
+        habilidades: habilidades,
+        preguntas: preguntas ?? this.preguntas,
+        bloqueado: bloqueado,
+      );
+
   @override
   List<Object?> get props => [id, estado, bloqueado];
 }
 
 /// Respuesta de un candidato a una pregunta.
 class RespuestaPregunta {
-
   const RespuestaPregunta({
     required this.orden,
     required this.pregunta,
     required this.respuesta,
+    this.tipo = TipoPregunta.desarrollo,
+    this.acierto,
   });
 
   factory RespuestaPregunta.fromJson(Map<String, dynamic> j) =>
@@ -188,15 +204,25 @@ class RespuestaPregunta {
         orden: (j['orden'] as num?)?.toInt() ?? 0,
         pregunta: (j['pregunta'] as String?) ?? '',
         respuesta: (j['respuesta'] as String?) ?? '',
+        tipo: TipoPregunta.desdeCodigo(j['tipo'] as String?),
+        acierto: j['acierto'] as bool?,
       );
+
   final int orden;
   final String pregunta;
   final String respuesta;
+  final TipoPregunta tipo;
+
+  /// true/false solo cuando la pregunta tiene clave; null si no aplica.
+  final bool? acierto;
+
+  bool get esSeleccion => tipo == TipoPregunta.seleccionSimple;
+  bool get esVerdaderoFalso => tipo == TipoPregunta.verdaderoFalso;
+  bool get esDesarrollo => tipo == TipoPregunta.desarrollo;
 }
 
 /// Candidato a un reto (función `candidatos_reto`).
 class Candidato extends Equatable {
-
   const Candidato({
     required this.postulacionId,
     required this.nombre,
@@ -207,6 +233,8 @@ class Candidato extends Equatable {
     required this.estado,
     required this.respuestas,
     required this.creadoEn,
+    this.preguntasConClave = 0,
+    this.aciertos = 0,
   });
 
   factory Candidato.fromJson(Map<String, dynamic> j) => Candidato(
@@ -220,9 +248,12 @@ class Candidato extends Equatable {
         respuestas: ((j['respuestas'] as List?) ?? const [])
             .map((e) => e is Map<String, dynamic>
                 ? RespuestaPregunta.fromJson(e)
-                : const RespuestaPregunta(orden: 0, pregunta: '', respuesta: ''))
+                : const RespuestaPregunta(
+                    orden: 0, pregunta: '', respuesta: ''))
             .toList(),
         creadoEn: _parseFechaObligatorio(j['creado_en']),
+        preguntasConClave: (j['preguntas_con_clave'] as num?)?.toInt() ?? 0,
+        aciertos: (j['aciertos'] as num?)?.toInt() ?? 0,
       );
   final String postulacionId;
   final String nombre;
@@ -233,6 +264,11 @@ class Candidato extends Equatable {
   final String estado;
   final List<RespuestaPregunta> respuestas;
   final DateTime creadoEn;
+
+  /// Preguntas con respuesta correcta y cuántas acertó (0 si ninguna tiene
+  /// clave).
+  final int preguntasConClave;
+  final int aciertos;
 
   String get nombreCompleto =>
       [nombre, apellido].where((s) => s.isNotEmpty).join(' ');
@@ -249,7 +285,6 @@ class Candidato extends Equatable {
 
 /// Estudiante que realiza el reto (función `participantes_reto`).
 class Participante extends Equatable {
-
   const Participante({
     required this.aceptacionId,
     required this.nombre,
@@ -282,8 +317,7 @@ class Participante extends Equatable {
         aceptadoEn: _parseFecha(j['aceptado_en']),
         enviadoEn: _parseFecha(j['enviado_en']),
         completadoEn: _parseFecha(j['completado_en']),
-        entregables: List<String>.from(
-            (j['entregables'] as List?) ?? const []),
+        entregables: List<String>.from((j['entregables'] as List?) ?? const []),
         itemsMarcados: ((j['items_marcados'] as List?) ?? const [])
             .map((e) => (e as num?)?.toInt() ?? 0)
             .toSet(),
@@ -319,7 +353,6 @@ class Participante extends Equatable {
 
 /// Postulación del estudiante (función `mis_postulaciones`).
 class Postulacion extends Equatable {
-
   const Postulacion({
     required this.retoId,
     required this.titulo,

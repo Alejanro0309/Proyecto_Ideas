@@ -506,7 +506,7 @@ class _BotonPostularme extends ConsumerWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
-                  if (p.tipo == 'opcion')
+                  if (p.esSeleccion)
                     for (final opcion in p.opciones)
                       RadioListTile<String>(
                         value: opcion,
@@ -548,7 +548,7 @@ class _BotonPostularme extends ConsumerWidget {
               onPressed: () {
                 // Verifica que se respondieron las 3.
                 for (final p in reto.preguntas) {
-                  final valor = p.tipo == 'opcion'
+                  final valor = p.esSeleccion
                       ? (seleccionadas[p.orden] ?? '')
                       : (controladores[p.orden]!.text.trim());
                   respuestas[p.orden - 1]['respuesta'] = valor;

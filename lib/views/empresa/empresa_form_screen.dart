@@ -5,17 +5,21 @@ import 'package:go_router/go_router.dart';
 import '../../../controllers/providers.dart';
 import '../../../controllers/reto_form_controller.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/preguntas_validador.dart';
 import '../../../models/pregunta_reto.dart';
+import '../../../models/pregunta_sugerida.dart';
 import '../../../models/reto.dart';
 import '../../../models/reto_empresa.dart';
 import '../../../utils/fecha_es.dart';
+import 'widgets/pregunta_reto_card.dart';
+import 'widgets/preguntas_sugeridas_sheet.dart';
 import '../widgets/rumbo_card.dart';
 import '../../core/utils/comision.dart';
 
 /// Crear o editar un reto: `/empresa/retos/nuevo` y `/empresa/retos/:id/editar`.
 class EmpresaFormScreen extends ConsumerStatefulWidget {
-
   const EmpresaFormScreen({super.key, this.retoId});
+
   /// null = crear.
   final String? retoId;
 
@@ -40,6 +44,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
   List<PreguntaReto> _preguntas = [];
   bool _modoBloqueado = false;
   bool _cargado = false;
+  bool _mostrarErroresPreguntas = false;
 
   @override
   void dispose() {
@@ -79,43 +84,141 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
   }
 
   static List<PreguntaReto> _preguntasVacias() => const [
-        PreguntaReto(orden: 1, tipo: 'opcion', enunciado: ''),
-        PreguntaReto(orden: 2, tipo: 'opcion', enunciado: ''),
-        PreguntaReto(orden: 3, tipo: 'texto', enunciado: ''),
+        PreguntaReto(
+            orden: 1, tipo: TipoPregunta.seleccionSimple, enunciado: ''),
+        PreguntaReto(
+            orden: 2, tipo: TipoPregunta.seleccionSimple, enunciado: ''),
+        PreguntaReto(orden: 3, tipo: TipoPregunta.desarrollo, enunciado: ''),
       ];
 
-  Future<void> _usarPreguntasSugeridas() async {
+  static const List<Map<String, dynamic>> _recomendadasFijas = [
+    {
+      'tipo': TipoPregunta.seleccionSimple,
+      'enunciado':
+          '¿Cuánta experiencia tienes con las herramientas de este reto?',
+      'opciones': [
+        'Ninguna, quiero aprender',
+        'Básica',
+        'Intermedia',
+        'Avanzada'
+      ],
+    },
+    {
+      'tipo': TipoPregunta.seleccionSimple,
+      'enunciado': '¿Cuántas horas por día puedes dedicarle?',
+      'opciones': [
+        'Menos de 1 hora',
+        '1 a 2 horas',
+        '3 a 4 horas',
+        'Más de 4 horas'
+      ],
+    },
+    {
+      'tipo': TipoPregunta.desarrollo,
+      'enunciado': 'En pocas palabras, ¿cómo abordarías este reto?',
+    },
+  ];
+
+  /// Las 3 recomendadas. Si el banco ya cargó, usa sus textos y tipos; si no,
+  /// se queda con la lista local.
+  List<PreguntaReto> _las3Recomendadas() {
+    final banco = ref.read(preguntasSugeridasProvider).valueOrNull ?? const [];
+    final porEnunciado = {
+      for (final s in banco) s.enunciado.trim(): s,
+    };
+    return [
+      for (var i = 0; i < _recomendadasFijas.length; i++)
+        porEnunciado[_recomendadasFijas[i]['enunciado'] as String]
+                ?.comoPregunta(i + 1) ??
+            PreguntaReto(
+              orden: i + 1,
+              tipo: _recomendadasFijas[i]['tipo'] as TipoPregunta,
+              enunciado: _recomendadasFijas[i]['enunciado'] as String,
+              opciones: List<String>.from(
+                  _recomendadasFijas[i]['opciones'] as List? ?? const []),
+            ),
+    ];
+  }
+
+  Future<void> _usarLas3Recomendadas() async {
+    final hayContenido = _preguntas.any((p) =>
+        p.enunciado.trim().isNotEmpty ||
+        p.opciones.any((o) => o.trim().isNotEmpty));
+    if (hayContenido && !_modoBloqueado) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Usar las 3 recomendadas'),
+          content:
+              const Text('Se reemplazará el contenido actual. ¿Continuar?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Continuar'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
     setState(() {
-      _preguntas = [
-        const PreguntaReto(
-          orden: 1,
-          tipo: 'opcion',
-          enunciado:
-              '¿Cuánta experiencia tienes con las herramientas de este reto?',
-          opciones: [
-            'Ninguna, quiero aprender',
-            'Básica',
-            'Intermedia',
-            'Avanzada'
+      _preguntas = _las3Recomendadas();
+      _mostrarErroresPreguntas = false;
+    });
+  }
+
+  String _areaNombre() {
+    final areas = ref.read(areasProvider).valueOrNull ?? const <Area>[];
+    for (final a in areas) {
+      if (a.slug == _areaSlug) return a.nombre;
+    }
+    return _areaSlug ?? 'General';
+  }
+
+  Set<String> _enunciadosUsados({int? excepto}) => {
+        for (var i = 0; i < _preguntas.length; i++)
+          if (i != excepto) _preguntas[i].enunciado.trim(),
+      }..removeWhere((s) => s.isEmpty);
+
+  Future<void> _elegirSugerida(int i) async {
+    final elegida = await mostrarPreguntasSugeridas(
+      context,
+      areaSlug: _areaSlug,
+      areaNombre: _areaNombre(),
+      enunciadosUsados: _enunciadosUsados(excepto: i),
+    );
+    if (elegida == null || !mounted) return;
+    final actual = _preguntas[i];
+    final tieneContenido = actual.enunciado.trim().isNotEmpty ||
+        actual.opciones.any((o) => o.trim().isNotEmpty);
+    if (tieneContenido && !_modoBloqueado) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Elegir de las sugeridas'),
+          content: const Text(
+              'Se reemplazará el contenido de esta pregunta. ¿Continuar?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Continuar'),
+            ),
           ],
         ),
-        const PreguntaReto(
-          orden: 2,
-          tipo: 'opcion',
-          enunciado: '¿Cuántas horas por día puedes dedicarle?',
-          opciones: [
-            'Menos de 1 hora',
-            '1 a 2 horas',
-            '3 a 4 horas',
-            'Más de 4 horas'
-          ],
-        ),
-        const PreguntaReto(
-          orden: 3,
-          tipo: 'texto',
-          enunciado: 'En pocas palabras, ¿cómo abordarías este reto?',
-        ),
-      ];
+      );
+      if (ok != true) return;
+    }
+    setState(() {
+      _preguntas[i] = elegida.comoPregunta(actual.orden);
+      _mostrarErroresPreguntas = false;
     });
   }
 
@@ -314,9 +417,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                         prefixText: 'US\$ ',
                         helperText: 'Lo que paga la empresa',
                       ),
-                      onChanged: _modoBloqueado
-                          ? null
-                          : (_) => setState(() {}),
+                      onChanged: _modoBloqueado ? null : (_) => setState(() {}),
                       validator: (v) {
                         final n = int.tryParse(v ?? '');
                         if (n == null || n < 1)
@@ -455,91 +556,80 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Estas preguntas te ayudan a decidir quién es la persona indicada. Los '
-            'estudiantes las responden al postularse.',
+            'Estas preguntas te ayudan a decidir quién es la persona indicada. '
+            'Los estudiantes las responden al postularse.',
             style: TextStyle(fontSize: 13, color: AppColors.inkMuted),
           ),
           const SizedBox(height: 16),
           OutlinedButton(
-            onPressed: _modoBloqueado ? null : _usarPreguntasSugeridas,
-            child: const Text('Usar preguntas sugeridas'),
+            onPressed: _modoBloqueado ? null : _usarLas3Recomendadas,
+            child: const Text('Usar las 3 recomendadas'),
           ),
           const SizedBox(height: 16),
-          for (var i = 0; i < _preguntas.length; i++) _tarjetaPregunta(i),
+          for (var i = 0; i < _preguntas.length; i++)
+            PreguntaRetoCard(
+              key: ValueKey('pregunta-$i'),
+              pregunta: _preguntas[i],
+              bloqueado: _modoBloqueado,
+              mostrarError: _mostrarErroresPreguntas,
+              onChanged: (p) => setState(() => _preguntas[i] = p),
+              onElegirSugerida: () => _elegirSugerida(i),
+            ),
+          const SizedBox(height: 8),
+          _vistaPreviaPreguntas(),
         ],
       ),
     );
   }
 
-  Widget _tarjetaPregunta(int i) {
-    final p = _preguntas[i];
+  /// Cómo verá el estudiante las 3 preguntas (solo lectura, sin la correcta).
+  Widget _vistaPreviaPreguntas() {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.line),
+        color: AppColors.creamDark,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Pregunta ${p.orden} ${p.tipo == 'opcion' ? '(opción múltiple)' : '(texto corto)'}',
-            style: const TextStyle(
+          const Text(
+            'Vista previa: lo que ve el estudiante',
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: AppColors.navy900,
             ),
           ),
           const SizedBox(height: 8),
-          TextFormField(
-            initialValue: p.enunciado,
-            enabled: !_modoBloqueado,
-            maxLength: 200,
-            decoration: const InputDecoration(labelText: 'Enunciado'),
-            onChanged: (v) => _preguntas[i] = p.copyWith(enunciado: v),
-          ),
-          if (p.tipo == 'opcion') ...[
-            const SizedBox(height: 8),
-            for (var j = 0; j < p.opciones.length; j++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        initialValue: p.opciones[j],
-                        enabled: !_modoBloqueado,
-                        decoration: InputDecoration(
-                          labelText: 'Opción ${j + 1}',
-                        ),
-                        onChanged: (v) {
-                          final nuevas = [...p.opciones];
-                          nuevas[j] = v;
-                          _preguntas[i] = p.copyWith(opciones: nuevas);
-                        },
-                      ),
-                    ),
-                    if (p.opciones.length > 2 && !_modoBloqueado)
-                      IconButton(
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: () {
-                          final nuevas = [...p.opciones]..removeAt(j);
-                          _preguntas[i] = p.copyWith(opciones: nuevas);
-                        },
-                      ),
-                  ],
+          for (final p in _preguntas) ...[
+            Text(
+              '${p.orden}. ${p.enunciado.trim().isEmpty ? '(sin enunciado)' : p.enunciado.trim()}',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            if (p.esSeleccion)
+              for (final o in p.opciones.where((o) => o.trim().isNotEmpty))
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Text('• $o',
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.inkMuted)),
                 ),
+            if (p.esVerdaderoFalso)
+              const Padding(
+                padding: EdgeInsets.only(left: 8),
+                child: Text('• Verdadero   • Falso',
+                    style: TextStyle(fontSize: 12, color: AppColors.inkMuted)),
               ),
-            if (p.opciones.length < 6 && !_modoBloqueado)
-              TextButton.icon(
-                onPressed: () {
-                  final nuevas = [...p.opciones, ''];
-                  _preguntas[i] = p.copyWith(opciones: nuevas);
-                },
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Agregar opción'),
+            if (p.esDesarrollo)
+              const Padding(
+                padding: EdgeInsets.only(left: 8),
+                child: Text('Respuesta de texto (10 a 1000 caracteres)',
+                    style: TextStyle(fontSize: 12, color: AppColors.inkMuted)),
               ),
+            const SizedBox(height: 10),
           ],
         ],
       ),
@@ -588,6 +678,17 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
       return;
     }
 
+    if (publicar && !PreguntasValidador.estanCompletas(_preguntas)) {
+      setState(() => _mostrarErroresPreguntas = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Completa las 3 preguntas (el enunciado de 5 a 250 caracteres).'),
+        ),
+      );
+      return;
+    }
+
     final datos = <String, dynamic>{
       'titulo': _tituloCtrl.text.trim(),
       'descripcion': _descCtrl.text.trim(),
@@ -598,14 +699,11 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
       'fecha_limite': _fechaLimite.toIso8601String().split('T').first,
       'cupos': _cupos,
       'entregables': entregables,
+      // Al publicar van las 3; en borrador solo las completas.
       'preguntas': [
         for (final p in _preguntas)
-          {
-            'tipo': p.tipo,
-            'enunciado': p.enunciado.trim(),
-            if (p.tipo == 'opcion')
-              'opciones': p.opciones.where((o) => o.trim().isNotEmpty).toList(),
-          }
+          if (publicar || PreguntasValidador.completa(p))
+            p.copyWith(enunciado: p.enunciado.trim()).toJson(),
       ],
     };
 
@@ -632,7 +730,6 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
 }
 
 class _BannerError extends StatelessWidget {
-
   const _BannerError({required this.mensaje});
   final String mensaje;
 
@@ -675,7 +772,6 @@ class _BannerBloqueado extends StatelessWidget {
 /// Selector de habilidades para el formulario de empresa: escribe y elige del
 /// catálogo, con chips para quitar.
 class _HabilidadesForm extends StatefulWidget {
-
   const _HabilidadesForm({
     required this.enabled,
     required this.seleccionadas,

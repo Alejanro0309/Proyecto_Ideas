@@ -46,7 +46,7 @@ void main() {
     expect(find.text('Publicar'), findsOneWidget);
     expect(find.text('Guardar borrador'), findsOneWidget);
     expect(find.text('Volver a mis retos'), findsOneWidget);
-    expect(find.text('Usar preguntas sugeridas'), findsOneWidget);
+    expect(find.text('Usar las 3 recomendadas'), findsOneWidget);
 
     // Pago y duración están en la misma fila (alineados).
     expect(find.text('Duración'), findsOneWidget);

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/reto.dart';
+import '../models/pregunta_sugerida.dart';
 import '../models/student_profile.dart';
 import '../models/profile_repository.dart';
 import '../models/rumbo_repository.dart';
@@ -44,6 +45,13 @@ final areasProvider = FutureProvider<List<Area>>((ref) async {
   return ref.watch(retosRepositoryProvider).getAreas();
 });
 
+/// Banco de preguntas sugeridas. Se carga UNA vez y se guarda en memoria (no
+/// es autoDispose): el formulario lo pide al abrirse y el baño no cambia.
+final preguntasSugeridasProvider =
+    FutureProvider<List<PreguntaSugerida>>((ref) async {
+  return ref.watch(retosRepositoryProvider).preguntasSugeridas();
+});
+
 // ─── Servicios ───────────────────────────────────────────────────────
 final authServiceProvider = Provider<AuthService>(
   (ref) => AuthService(ref.watch(supabaseClientProvider)),
@@ -69,12 +77,7 @@ final supabaseAuthStateProvider = StreamProvider<AuthState>(
 /// propiedad estática y no emite cambios. Sin este stream, al entrar con una
 /// cuenta nueva se seguía mostrando el perfil de la cuenta anterior.
 final currentUserProvider = Provider<User?>(
-  (ref) => ref
-      .watch(supabaseAuthStateProvider)
-      .asData
-      ?.value
-      ?.session
-      ?.user,
+  (ref) => ref.watch(supabaseAuthStateProvider).asData?.value?.session?.user,
 );
 
 /// Id del usuario autenticado.

@@ -38,7 +38,7 @@ class _ControladorFalso extends RetoGestionController {
         preguntas: const [
           PreguntaReto(
             orden: 1,
-            tipo: 'texto',
+            tipo: TipoPregunta.desarrollo,
             enunciado: '¿Qué sabes de Excel?',
             opciones: [],
           ),

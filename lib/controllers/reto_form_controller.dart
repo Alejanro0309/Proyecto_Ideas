@@ -7,7 +7,6 @@ import 'providers.dart';
 
 /// Estado del formulario de crear/editar reto.
 class RetoFormState {
-
   const RetoFormState({
     this.isLoading = true,
     this.isSaving = false,
@@ -46,12 +45,19 @@ class RetoFormController extends StateNotifier<RetoFormState> {
     state = state.copyWith(isLoading: true, limpiarError: true);
     try {
       final reto = await _repo.detalleRetoEmpresa(_retoId!);
-      if (!state.isLoading && reto == null) return null;
+      if (reto == null) {
+        state = state.copyWith(isLoading: false);
+        return null;
+      }
+      // El detalle no trae la respuesta correcta; esta función sí (solo el
+      // dueño del reto la ve).
+      final preguntas = await _repo.preguntasRetoEmpresa(_retoId!);
+      final completo = reto.copyWith(preguntas: preguntas);
       state = state.copyWith(
         isLoading: false,
-        modoBloqueado: reto?.bloqueado ?? false,
+        modoBloqueado: completo.bloqueado,
       );
-      return reto;
+      return completo;
     } catch (e, st) {
       debugPrint('[reto-form] cargar FALLÓ: $e\n$st');
       state = state.copyWith(
