@@ -10,6 +10,7 @@ import '../../../config/router/router_contexto.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/providers.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/breakpoints.dart';
 import '../../../models/student_profile.dart';
 import '../../widgets/rumbo_button.dart';
 import '../../widgets/rumbo_logo.dart';
@@ -220,6 +221,10 @@ class _AuthCardState extends ConsumerState<AuthCard> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(
+                // spaceBetween sin `Spacer`: el logo va a la derecha y el
+                // boton "Volver al inicio" usa todo lo que necesita (antes el
+                // Spacer le robaba la mitad de la fila y quedaba cortado).
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   // El botón se achica si el ancho es muy estrecho.
                   Flexible(
@@ -240,9 +245,13 @@ class _AuthCardState extends ConsumerState<AuthCard> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  const Spacer(),
-                  const Flexible(child: RumboLogo(pill: true)),
+                  // En el telefono el logo no cabe junto al enlace y lo cortaba;
+                  // la marca ya va en la landing y en las barras de la app.
+                  if (Breakpoints.deAncho(MediaQuery.sizeOf(context).width) !=
+                      TipoPantalla.compacto) ...[
+                    const SizedBox(width: 8),
+                    const RumboLogo(pill: true),
+                  ],
                 ],
               ),
               const SizedBox(height: 24),
