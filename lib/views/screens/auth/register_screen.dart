@@ -7,6 +7,7 @@ import '../../../config/router/app_router.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/providers.dart';
 import '../../../utils/validators.dart';
+import '../../auth/widgets/password_field.dart';
 import '../../widgets/app_snack.dart';
 
 /// Pantalla de registro.
@@ -23,8 +24,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
-  bool _obscurePassword = true;
-  bool _obscureConfirm = true;
 
   @override
   void dispose() {
@@ -150,48 +149,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 16),
 
                 // ─── Password ───────────────────────────────────
-                TextFormField(
+                // UN SOLO campo de contraseña para login y registro.
+                PasswordField(
                   controller: _passwordCtrl,
-                  obscureText: _obscurePassword,
+                  label: 'Contraseña',
                   textInputAction: TextInputAction.next,
                   validator: Validators.password,
-                  decoration: InputDecoration(
-                    labelText: 'Contraseña',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                      onPressed: () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
-                    ),
-                  ),
                 ),
                 const SizedBox(height: 16),
 
                 // ─── Confirmar password ─────────────────────────
-                TextFormField(
+                PasswordField(
                   controller: _confirmCtrl,
-                  obscureText: _obscureConfirm,
+                  label: 'Confirmar contraseña',
                   textInputAction: TextInputAction.done,
                   validator: (v) =>
                       Validators.confirmPassword(v, _passwordCtrl.text),
                   onFieldSubmitted: (_) => _submit(),
-                  decoration: InputDecoration(
-                    labelText: 'Confirmar contraseña',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscureConfirm
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                      onPressed: () =>
-                          setState(() => _obscureConfirm = !_obscureConfirm),
-                    ),
-                  ),
                 ),
                 const SizedBox(height: 32),
 

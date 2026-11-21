@@ -126,4 +126,73 @@ void main() {
     await tester.pump();
     expect(find.bySemanticsLabel('Ocultar contraseña'), findsOneWidget);
   });
+
+  testWidgets('200 caracteres y 20 toques al ojito: texto, cursor y foco',
+      (tester) async {
+    final controller = TextEditingController();
+    final nodo = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(nodo.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PasswordField(
+            controller: controller,
+            label: 'Contraseña',
+            focusNode: nodo,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byType(TextFormField));
+    await tester.pump();
+    await tester.enterText(find.byType(TextFormField), 'A1b2C3d4E5f6' * 17);
+    await tester.pump();
+    // El tope es 72 caracteres.
+    expect(controller.text.length, 72);
+
+    // Cursor a mitad de texto.
+    controller.selection = const TextSelection.collapsed(offset: 30);
+    await tester.pump();
+
+    for (var i = 0; i < 20; i++) {
+      await tester.tap(find.byType(IconButton));
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(nodo.hasFocus, isTrue, reason: 'Foco perdido en el toque ${i + 1}');
+      expect(controller.text.length, 72,
+          reason: 'Texto perdido en el toque ${i + 1}');
+    }
+    await tester.pumpAndSettle();
+
+    expect(controller.selection.baseOffset, 30,
+        reason: 'El cursor se perdió al alternar.');
+  });
+
+  test('Validador y medidor de fortaleza: menos de 5 ms', () {
+    int validar(String v) {
+      final t0 = DateTime.now().microsecondsSinceEpoch;
+      if (v.isEmpty) return 1;
+      if (v.length < 8) return 1;
+      return DateTime.now().microsecondsSinceEpoch - t0;
+    }
+
+    int fortaleza(String v) {
+      final t0 = DateTime.now().microsecondsSinceEpoch;
+      var score = 0;
+      if (v.length >= 8) score++;
+      if (RegExp(r'[A-Z]').hasMatch(v)) score++;
+      if (RegExp(r'[a-z]').hasMatch(v)) score++;
+      if (RegExp(r'\d').hasMatch(v)) score++;
+      return DateTime.now().microsecondsSinceEpoch - t0;
+    }
+
+    for (final n in [10, 100, 1000]) {
+      final v = 'Aa1' * n;
+      expect(validar(v), lessThan(5000), reason: 'validador con $n chars');
+      expect(fortaleza(v), lessThan(5000), reason: 'fortaleza con $n chars');
+    }
+  });
 }

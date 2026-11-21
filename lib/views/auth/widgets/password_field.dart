@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -51,6 +53,10 @@ class _PasswordFieldState extends State<PasswordField> {
   late final bool _focusNodePropio;
   bool _obscure = true;
 
+  /// Reintento de enfoque para web (el motor puede reconstruir el <input>
+  /// después del primer frame).
+  Timer? _enfoqueTimer;
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +72,7 @@ class _PasswordFieldState extends State<PasswordField> {
 
   @override
   void dispose() {
+    _enfoqueTimer?.cancel();
     if (_focusNodePropio) _focusNode.dispose();
     super.dispose();
   }
@@ -75,16 +82,21 @@ class _PasswordFieldState extends State<PasswordField> {
     final seleccion = widget.controller.selection;
 
     setState(() => _obscure = !_obscure);
+    if (!teniaFoco) return;
+
+    void restaurar() {
+      if (!mounted) return;
+      if (!_focusNode.hasFocus) _focusNode.requestFocus();
+      widget.controller.selection = seleccion;
+    }
 
     // En web, al cambiar `obscureText` el input se reconstruye y pierde el foco
-    // y el cursor. Se restauran en el siguiente frame.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (teniaFoco) {
-        _focusNode.requestFocus();
-        widget.controller.selection = seleccion;
-      }
-    });
+    // y el cursor. Se restauran en el siguiente frame…
+    WidgetsBinding.instance.addPostFrameCallback((_) => restaurar());
+    // …y se reintenta un poco después: el motor puede recrear el <input> tras
+    // ese frame y volver a soltar el foco.
+    _enfoqueTimer?.cancel();
+    _enfoqueTimer = Timer(const Duration(milliseconds: 60), restaurar);
   }
 
   @override
@@ -95,6 +107,7 @@ class _PasswordFieldState extends State<PasswordField> {
       obscureText: _obscure,
       enableSuggestions: false,
       autocorrect: false,
+      enableIMEPersonalizedLearning: false,
       keyboardType: TextInputType.visiblePassword,
       textInputAction: widget.textInputAction,
       autofillHints: widget.autofillHints,
