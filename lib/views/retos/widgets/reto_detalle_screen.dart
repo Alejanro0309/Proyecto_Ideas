@@ -15,6 +15,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../models/mi_reto.dart';
 import '../../../models/reto_detalle.dart';
 import '../../../utils/fecha_es.dart';
+import '../../widgets/app_snack.dart';
 import '../../widgets/rumbo_button.dart';
 import '../../widgets/rumbo_card.dart';
 import '../../widgets/rumbo_chips.dart';
@@ -485,13 +486,11 @@ class _BotonPostularme extends ConsumerWidget {
 
     final error = await controller.postularse(respuestas);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(error ?? '¡Postulación enviada!'),
-        backgroundColor: error == null ? AppColors.success : AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (error != null) {
+      AppSnack.error(context, error);
+    } else {
+      AppSnack.exito(context, '¡Postulación enviada!');
+    }
   }
 
   Future<void> _confirmarRetirar(
@@ -519,9 +518,11 @@ class _BotonPostularme extends ConsumerWidget {
 
     final error = await controller.retirar();
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error ?? 'Postulación retirada')),
-    );
+    if (error != null) {
+      AppSnack.error(context, error);
+    } else {
+      AppSnack.exito(context, 'Postulación retirada');
+    }
   }
 }
 
@@ -667,9 +668,11 @@ class _PanelAvance extends ConsumerWidget {
       nota: notaCtrl.text.trim(),
     );
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error ?? 'Enviado a revisión')),
-    );
+    if (error != null) {
+      AppSnack.error(context, error);
+    } else {
+      AppSnack.exito(context, 'Enviado a revisión');
+    }
   }
 }
 
@@ -1083,9 +1086,7 @@ class _SeccionEmpresaContacto extends StatelessWidget {
               texto: correo,
               onCopiar: () {
                 Clipboard.setData(ClipboardData(text: correo));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Correo copiado')),
-                );
+                AppSnack.exito(context, 'Correo copiado');
               },
               onAbrir: () => _abrir('mailto:$correo'),
             ),
@@ -1095,9 +1096,7 @@ class _SeccionEmpresaContacto extends StatelessWidget {
                 texto: telefono,
                 onCopiar: () {
                   Clipboard.setData(ClipboardData(text: telefono));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Teléfono copiado')),
-                  );
+                  AppSnack.exito(context, 'Teléfono copiado');
                 },
                 onAbrir: () => _abrir('tel:$telefono'),
               ),

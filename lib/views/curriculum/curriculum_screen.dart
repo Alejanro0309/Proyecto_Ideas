@@ -16,6 +16,7 @@ import '../../../controllers/mi_curriculo_controller.dart';
 import '../../../controllers/providers.dart';
 import '../../../utils/fecha_es.dart';
 import '../cv/widgets/cv_view.dart';
+import '../widgets/app_snack.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/rumbo_button.dart';
 import '../widgets/rumbo_card.dart';
@@ -468,12 +469,7 @@ class _LogroCard extends ConsumerWidget {
               InkWell(
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: logro.codigo));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Código copiado'),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
+                  AppSnack.exito(context, 'Código copiado');
                 },
                 child:
                     const Icon(Icons.copy, size: 16, color: AppColors.orange),
@@ -570,11 +566,7 @@ class _TarjetaQr extends ConsumerWidget {
                     await Clipboard.setData(
                         ClipboardData(text: AppConfig.cvUrl(token)));
                     if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('¡Copiado!'),
-                          duration: Duration(seconds: 2)),
-                    );
+                    AppSnack.exito(context, '¡Copiado!');
                   },
                 ),
                 _BotonAccion(
@@ -622,9 +614,11 @@ class _TarjetaQr extends ConsumerWidget {
     final error =
         await ref.read(miCurriculoControllerProvider.notifier).activar(true);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error ?? 'Tu currículum ya es público.')),
-    );
+    if (error != null) {
+      AppSnack.error(context, error);
+    } else {
+      AppSnack.exito(context, 'Tu currículum ya es público.');
+    }
   }
 
   Future<void> _cambiarPublico(
@@ -654,8 +648,7 @@ class _TarjetaQr extends ConsumerWidget {
         await ref.read(miCurriculoControllerProvider.notifier).activar(valor);
     if (!context.mounted) return;
     if (error != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error)));
+      AppSnack.error(context, error);
     }
   }
 
@@ -679,12 +672,11 @@ class _TarjetaQr extends ConsumerWidget {
     final error =
         await ref.read(miCurriculoControllerProvider.notifier).regenerarToken();
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(error ?? 'Enlace nuevo generado.'),
-        backgroundColor: error == null ? null : AppColors.error,
-      ),
-    );
+    if (error != null) {
+      AppSnack.error(context, error);
+    } else {
+      AppSnack.exito(context, 'Enlace nuevo generado.');
+    }
   }
 
   Future<void> _descargarQr(BuildContext context, String token) async {
@@ -692,9 +684,7 @@ class _TarjetaQr extends ConsumerWidget {
         _qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
     if (boundary == null) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo generar el QR.')),
-        );
+        AppSnack.error(context, 'No se pudo generar el QR.');
       }
       return;
     }
@@ -717,9 +707,7 @@ class _TarjetaQr extends ConsumerWidget {
     } catch (e) {
       debugPrint('[curriculo] descargar QR FALLÓ: $e');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo generar el QR.')),
-        );
+        AppSnack.error(context, 'No se pudo generar el QR.');
       }
     }
   }

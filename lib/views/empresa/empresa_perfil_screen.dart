@@ -5,6 +5,7 @@ import '../../../controllers/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../models/student_profile.dart';
 import '../../../repositories/retos_repository.dart';
+import '../widgets/app_snack.dart';
 import '../widgets/cerrar_sesion.dart';
 import '../widgets/rumbo_card.dart';
 import 'widgets/logo_perfil.dart';
@@ -210,13 +211,7 @@ class _EmpresaPerfilScreenState extends ConsumerState<EmpresaPerfilScreen> {
           );
       if (!mounted) return;
       ref.invalidate(studentProfileProvider);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Perfil guardado'),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppSnack.exito(context, 'Perfil guardado');
     } catch (e) {
       setState(() => _error = traducirExcepcion(e));
     } finally {

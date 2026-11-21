@@ -7,6 +7,7 @@ import '../../../controllers/logo_empresa_controller.dart';
 import '../../../controllers/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/validar_imagen.dart';
+import '../../widgets/app_snack.dart';
 import '../../widgets/empresa_logo_view.dart';
 
 /// Franja + avatar + botones del logo, dentro de la tarjeta "Perfil de empresa".
@@ -314,7 +315,7 @@ Future<void> _seleccionarLogo(BuildContext context, WidgetRef ref) async {
   } catch (e) {
     debugPrint('[logo-perfil] no se pudo abrir la galería: $e');
     if (!context.mounted) return;
-    _mensaje(context, 'No pudimos abrir la galería. Revisa el permiso.');
+    AppSnack.error(context, 'No pudimos abrir la galería. Revisa el permiso.');
     return;
   }
   // Cancelado por el usuario: no pasa nada.
@@ -325,7 +326,9 @@ Future<void> _seleccionarLogo(BuildContext context, WidgetRef ref) async {
     bytes = await archivo.readAsBytes();
   } catch (e) {
     debugPrint('[logo-perfil] no se pudo leer el archivo: $e');
-    if (context.mounted) _mensaje(context, 'No pudimos leer la imagen.');
+    if (context.mounted) {
+      AppSnack.error(context, 'No pudimos leer la imagen.');
+    }
     return;
   }
   if (!context.mounted) return;
@@ -333,7 +336,7 @@ Future<void> _seleccionarLogo(BuildContext context, WidgetRef ref) async {
   final validacion = await ValidadorImagen.validar(bytes);
   if (!context.mounted) return;
   if (!validacion.esValido) {
-    _mensaje(context, validacion.error ?? 'La imagen no es válida.');
+    AppSnack.error(context, validacion.error ?? 'La imagen no es válida.');
     return;
   }
 
@@ -347,10 +350,14 @@ Future<void> _seleccionarLogo(BuildContext context, WidgetRef ref) async {
       .subir(bytes, validacion.tipo!);
   if (!context.mounted) return;
   final estado = ref.read(logoEmpresaProvider);
-  _mensaje(
-    context,
-    ok ? 'Logo actualizado' : (estado.error ?? 'No pudimos subir el logo.'),
-  );
+  if (ok) {
+    AppSnack.exito(context, 'Logo actualizado');
+  } else {
+    AppSnack.error(
+      context,
+      estado.error ?? 'No pudimos subir el logo.',
+    );
+  }
 }
 
 Future<void> _confirmarQuitar(BuildContext context, WidgetRef ref) async {
@@ -378,10 +385,14 @@ Future<void> _confirmarQuitar(BuildContext context, WidgetRef ref) async {
   final ok = await ref.read(logoEmpresaProvider.notifier).quitar();
   if (!context.mounted) return;
   final estado = ref.read(logoEmpresaProvider);
-  _mensaje(
-    context,
-    ok ? 'Logo quitado' : (estado.error ?? 'No pudimos quitar el logo.'),
-  );
+  if (ok) {
+    AppSnack.exito(context, 'Logo quitado');
+  } else {
+    AppSnack.error(
+      context,
+      estado.error ?? 'No pudimos quitar el logo.',
+    );
+  }
 }
 
 /// Muestra cómo se verá: dentro de una tarjeta de Explorar retos y como avatar.
@@ -489,8 +500,4 @@ Future<bool?> _dialogoVistaPrevia(
   );
 }
 
-void _mensaje(BuildContext context, String texto) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(texto)));
-}
+

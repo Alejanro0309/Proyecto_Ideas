@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../config/router/app_router.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../utils/validators.dart';
+import '../../widgets/app_snack.dart';
 
 /// Pantalla de inicio de sesión.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -43,9 +44,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (formState.status == AuthStatus.success) {
       context.go(AppRoutes.home);
     } else if (formState.status == AuthStatus.error) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(formState.errorMessage ?? 'Error al iniciar sesión')),
+      AppSnack.error(
+        context,
+        formState.errorMessage ?? 'Error al iniciar sesión',
       );
     }
   }

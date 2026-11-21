@@ -11,6 +11,7 @@ import '../controllers/providers.dart';
 import '../controllers/scanner_controller.dart';
 import '../models/carnet_data.dart';
 import '../utils/carnet_parser.dart';
+import 'widgets/app_snack.dart';
 import 'widgets/cerrar_sesion.dart';
 
 class CarnetScanScreen extends ConsumerStatefulWidget {
@@ -75,9 +76,7 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
       await controller.scanImage(file.path, bytes: bytes);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No se pudo tomar la foto: $e')),
-      );
+      AppSnack.error(context, 'No se pudo tomar la foto: $e');
     }
   }
 
@@ -96,9 +95,7 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
           .scanImage(file.path, bytes: bytes);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error al seleccionar imagen: $e')),
-      );
+      AppSnack.error(context, 'Error al seleccionar imagen: $e');
     }
   }
 
@@ -122,9 +119,7 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
             );
     if (!mounted) return;
     if (result.isSuccess) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message)),
-      );
+      AppSnack.exito(context, result.message);
       // El carnet se guardó: se invalida el perfil y el ROUTER decide a dónde
       // va (ahora, a "Completa tu perfil"). No navegamos a mano.
       ref.invalidate(perfilEstudianteProvider);

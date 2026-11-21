@@ -7,6 +7,7 @@ import '../../../config/router/app_router.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/providers.dart';
 import '../../../utils/validators.dart';
+import '../../widgets/app_snack.dart';
 
 /// Pantalla de registro.
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -57,40 +58,29 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         // LÓGICA: Si `verificado` está en true en Supabase -> pantalla principal
         // y no se vuelve a pedir el carnet.
         if (profile?.isCarnetVerified == true) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('¡Bienvenido! Carnet verificado exitosamente.'),
-            ),
-          );
+          AppSnack.exito(context, '¡Bienvenido! Carnet verificado exitosamente.');
           context.go(AppRoutes.panel);
           return;
         } else {
           // Si no está verificado aún, llevar a la verificación de carnet
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Cuenta creada. Por favor verifica tu carnet para continuar.',
-              ),
-            ),
+          AppSnack.exito(
+            context,
+            'Cuenta creada. Por favor verifica tu carnet para continuar.',
           );
           context.go(AppRoutes.scanner);
           return;
         }
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Cuenta creada. Revisa tu correo para confirmar tu cuenta.',
-          ),
-        ),
+      AppSnack.exito(
+        context,
+        'Cuenta creada. Revisa tu correo para confirmar tu cuenta.',
       );
       context.go(AppRoutes.login);
     } else if (formState.status == AuthStatus.error) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(formState.errorMessage ?? 'Error al registrarte'),
-        ),
+      AppSnack.error(
+        context,
+        formState.errorMessage ?? 'Error al registrarte',
       );
     }
   }

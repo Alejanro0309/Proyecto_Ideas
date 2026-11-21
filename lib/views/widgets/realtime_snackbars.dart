@@ -10,6 +10,7 @@ import '../../controllers/mis_retos_controller.dart';
 import '../../controllers/providers.dart';
 import '../../core/realtime/realtime_sync.dart';
 import '../../core/theme/app_colors.dart';
+import 'app_snack.dart';
 
 /// Muestra un aviso breve (SnackBar) con acción "Ver" por cada señal de
 /// Realtime. El mensaje se elige por tabla y rol; nunca se pintan datos del
@@ -62,21 +63,13 @@ class _RealtimeSnackbarsState extends ConsumerState<RealtimeSnackbars>
     if (mensaje == null) return;
 
     final ruta = _rutaDe(e, esEmpresa: esEmpresa);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        duration: const Duration(seconds: 4),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.navy900,
-        content: Text(mensaje),
-        action: ruta == null
-            ? null
-            : SnackBarAction(
-                label: 'Ver',
-                textColor: AppColors.orange,
-                onPressed: () => context.push(ruta),
-              ),
-      ));
+    AppSnack.mostrar(
+      context,
+      mensaje,
+      tipo: AppSnackTipo.info,
+      accionLabel: ruta == null ? null : 'Ver',
+      accion: ruta == null ? null : () => context.push(ruta),
+    );
   }
 
   /// Título del reto resuelto desde el estado que ya tiene la app (nunca del

@@ -12,6 +12,7 @@ import '../../../controllers/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/breakpoints.dart';
 import '../../../models/student_profile.dart';
+import '../../widgets/app_snack.dart';
 import '../../widgets/rumbo_button.dart';
 import '../../widgets/rumbo_logo.dart';
 import '../../student/carnet_gate.dart';
@@ -190,9 +191,7 @@ class _AuthCardState extends ConsumerState<AuthCard> {
     // Supabase y validar el dominio @correo.unimet.edu.ve. Si la cuenta de
     // Google no pertenece al dominio, el servidor la rechaza y se muestra el
     // mensaje de "correo no permitido".
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Inicio con Google no disponible aún.')),
-    );
+    AppSnack.aviso(context, 'Inicio con Google no disponible aún.');
   }
 
   @override

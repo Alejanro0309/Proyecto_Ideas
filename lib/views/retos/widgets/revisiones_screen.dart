@@ -11,6 +11,7 @@ import '../../../models/mi_reto.dart';
 import '../../../models/revision.dart';
 import '../../../repositories/retos_repository.dart';
 import '../../../utils/fecha_es.dart';
+import '../../widgets/app_snack.dart';
 import '../../widgets/rumbo_button.dart';
 import '../../widgets/rumbo_card.dart';
 import '../../widgets/section_header.dart' show RumboSkeleton;
@@ -228,28 +229,18 @@ class _RevisionesScreenState extends ConsumerState<RevisionesScreen> {
           .read(retosRepositoryProvider)
           .aprobarEntrega(r.aceptacionId, calificacion: 5);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Entrega aprobada')),
-      );
+      AppSnack.exito(context, 'Entrega aprobada');
       await _cargar();
     } on SinPermisoException {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No tienes permiso para revisar esta entrega.'),
-        ),
-      );
+      AppSnack.error(context, 'No tienes permiso para revisar esta entrega.');
     } on EstadoInvalidoException {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Esta entrega ya fue revisada.')),
-      );
+      AppSnack.aviso(context, 'Esta entrega ya fue revisada.');
       await _cargar();
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No pudimos aprobar la entrega.')),
-      );
+      AppSnack.error(context, 'No pudimos aprobar la entrega.');
     }
   }
 
@@ -286,9 +277,9 @@ class _RevisionesScreenState extends ConsumerState<RevisionesScreen> {
 
     if (confirm != true) return;
     if (comentario.length < 3) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Escribe un comentario de al menos 3 caracteres.')),
+      AppSnack.error(
+        context,
+        'Escribe un comentario de al menos 3 caracteres.',
       );
       return;
     }
@@ -298,15 +289,11 @@ class _RevisionesScreenState extends ConsumerState<RevisionesScreen> {
           .read(retosRepositoryProvider)
           .devolverEntrega(r.aceptacionId, comentario);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Se pidieron cambios')),
-      );
+      AppSnack.exito(context, 'Se pidieron cambios');
       await _cargar();
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No pudimos devolver la entrega.')),
-      );
+      AppSnack.error(context, 'No pudimos devolver la entrega.');
     }
   }
 }

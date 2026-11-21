@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../widgets/app_snack.dart';
 
 /// Banner de error del sistema de diseño: fondo `errorBg`, borde `error` 40 %.
 class ErrorBannerTranslated extends StatelessWidget {
@@ -18,14 +19,16 @@ class ErrorBannerTranslated extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.errorBg,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+          border: Border.all(
+            color: AppSnackColors.error.withValues(alpha: 0.4),
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Icon(
               Icons.error_outline,
-              color: AppColors.error,
+              color: AppSnackColors.error,
               size: 20,
             ),
             const SizedBox(width: 10),
@@ -35,7 +38,7 @@ class ErrorBannerTranslated extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.error,
+                  color: AppSnackColors.error,
                 ),
               ),
             ),
