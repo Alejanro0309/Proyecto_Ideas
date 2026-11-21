@@ -33,6 +33,7 @@ export 'rutas.dart' show AppRoutes;
 import 'decidir_destino.dart';
 import 'rutas.dart';
 import 'router_contexto.dart';
+import '../../core/perf/perf_log.dart';
 
 /// Configuración de GoRouter.
 final GoRouter appRouter = GoRouter(
@@ -42,8 +43,10 @@ final GoRouter appRouter = GoRouter(
   // `redirect` cuando cambian la sesión o el perfil.
   refreshListenable: routerRefresh,
   redirect: (context, state) {
-    return decidirDestino(
-      ubicacion: state.uri.toString(),
+    final ubicacion = state.uri.toString();
+    PerfLog.tick('redirect');
+    final destino = decidirDestino(
+      ubicacion: ubicacion,
       haySesion: routerContexto.haySesion || haySesionSincrona(),
       rol: routerContexto.rol,
       perfilCargando: routerContexto.perfilCargando,
@@ -51,6 +54,8 @@ final GoRouter appRouter = GoRouter(
       carnetRegistrado: routerContexto.carnetRegistrado,
       onboardingCompletado: routerContexto.onboardingCompletado,
     );
+    PerfLog.note('redirect $ubicacion -> ${destino ?? '(null)'}');
+    return destino;
   },
   routes: [
     // La landing es la página inicial de la app (antes era el splash).

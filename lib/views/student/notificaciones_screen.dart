@@ -8,6 +8,7 @@ import '../data/sample_data.dart';
 import '../models/rumbo_models.dart';
 import '../widgets/rumbo_card.dart';
 import '../../core/realtime/realtime_sync.dart';
+import '../../core/perf/perf_log.dart';
 
 /// Todas las notificaciones del estudiante: `/notificaciones`.
 ///
@@ -34,6 +35,7 @@ class _NotificacionesScreenState extends ConsumerState<NotificacionesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    PerfLog.tick('build.Notificaciones');
     // Realtime: si ya existe la conexión, se actualiza sola sin spinner.
     escucharRealtime(ref, (e) {
       if (esEventoDeRetos(e) || esEventoDeLogro(e)) {

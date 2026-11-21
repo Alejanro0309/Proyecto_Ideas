@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../views/data/sample_data.dart';
+import '../core/perf/perf_log.dart';
 import 'empresa_retos_controller.dart';
 import 'mi_curriculo_controller.dart';
 import 'mis_postulaciones_controller.dart';
@@ -50,6 +51,8 @@ class AuthSessionSync extends ConsumerWidget {
       final usuarioAnterior = previo?.valueOrNull?.session?.user?.id;
       final usuarioActual = next.valueOrNull?.session?.user?.id;
       if (usuarioAnterior == usuarioActual) return;
+      PerfLog.note('auth cambio de usuario: '
+          '${usuarioAnterior ?? '(null)'} -> ${usuarioActual ?? '(null)'}');
       for (final provider in providersPorSesion) {
         ref.invalidate(provider);
       }

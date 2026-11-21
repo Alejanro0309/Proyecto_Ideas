@@ -14,6 +14,7 @@ import '../widgets/section_header.dart' show RumboSkeleton;
 import 'widgets/filtros_retos_bar.dart';
 import '../../core/realtime/realtime_sync.dart';
 import '../../core/theme/breakpoints.dart';
+import '../../core/perf/perf_log.dart';
 
 /// Pantalla "Explorar retos": filtros, paginación y estados de la sección.
 class ExplorarRetosScreen extends ConsumerStatefulWidget {
@@ -51,6 +52,7 @@ class _ExplorarRetosScreenState extends ConsumerState<ExplorarRetosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    PerfLog.tick('build.ExplorarRetos');
     escucharRealtime(ref, (e) {
       if (esEventoDeRetos(e)) {
         // Recarga silenciosa: no mueve el scroll ni toca los filtros.

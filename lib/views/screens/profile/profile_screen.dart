@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/perfil_errores.dart';
 import '../../../core/utils/perfil_validadores.dart';
 import '../../../models/perfil_estudiante.dart';
+import '../../../core/perf/perf_log.dart';
 import '../../widgets/app_snack.dart';
 import '../../widgets/cerrar_sesion.dart';
 import '../../perfil/widgets/barra_progreso_perfil.dart';
@@ -262,6 +263,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    PerfLog.tick('build.MiPerfil');
     final perfilAsync = ref.watch(perfilEstudianteProvider);
     final perfil = perfilAsync.valueOrNull;
     if (perfilAsync.isLoading && perfil == null) {

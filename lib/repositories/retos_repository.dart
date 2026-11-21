@@ -11,6 +11,7 @@ import '../models/pregunta_sugerida.dart';
 import '../models/reto_filtros.dart';
 import '../models/revision.dart';
 import '../core/utils/comision.dart';
+import '../core/perf/perf_log.dart';
 
 // ─── Excepciones del servidor (tabla 5.2 del documento) ────────────────
 
@@ -284,6 +285,7 @@ class RetosRepository {
         ? null
         : brutoMaximo(filtros.presupuesto.max!);
 
+    PerfLog.tick('supabase.buscar_retos');
     final data = await _client.rpc('buscar_retos', params: {
       'p_area': filtros.areaSlug,
       'p_habilidades': filtros.habilidades.isEmpty
@@ -399,6 +401,7 @@ class RetosRepository {
   }
 
   Future<List<RetoEmpresa>> misRetosEmpresa() async {
+    PerfLog.tick('supabase.mis_retos_empresa');
     final data = await _client.rpc('mis_retos_empresa');
     return _mapearFilas(data, RetoEmpresa.fromJson);
   }
@@ -552,6 +555,7 @@ class RetosRepository {
   }
 
   Future<void> _rpc(String fn, Map<String, dynamic> params) async {
+    PerfLog.tick('supabase.$fn');
     try {
       await _client.rpc(fn, params: params);
     } on PostgrestException catch (e) {

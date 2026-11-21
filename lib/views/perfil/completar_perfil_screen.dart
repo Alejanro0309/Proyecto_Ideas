@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../controllers/perfil_estudiante_controller.dart';
 import '../../controllers/providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/perf/perf_log.dart';
 import '../../core/utils/perfil_errores.dart';
 import '../../core/utils/perfil_validadores.dart';
 import '../../models/perfil_estudiante.dart';
@@ -114,6 +115,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
 
   @override
   Widget build(BuildContext context) {
+    PerfLog.tick('build.CompletarPerfil');
     final carrerasAsync = ref.watch(carrerasProvider);
     final habilidadesAsync = ref.watch(habilidadesPerfilProvider);
     final perfilAsync = ref.watch(perfilEstudianteProvider);

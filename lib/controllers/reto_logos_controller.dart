@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/logos.dart';
+import '../core/perf/perf_log.dart';
 import 'providers.dart';
 
 /// TTL de los "sin logo": se vuelve a preguntar a los 2 minutos.
@@ -132,6 +133,11 @@ class RetoLogosController extends Notifier<RetoLogos> {
   /// Se llama al cargar CADA página y al revalidar. Debounce de 300 ms para
   /// que una ráfaga de resultados sea una sola llamada a `logos_de_retos`.
   void asegurar(List<String> retoIds) {
+    if (desactivarLogos) {
+      PerfLog.note('logos DESACTIVADOS por bandera: asegurar ignorado');
+      return;
+    }
+    PerfLog.tick('logo.asegurar');
     _enCola.addAll(retoIds.where((id) => id.isNotEmpty));
     _debounce?.cancel();
     _debounce = Timer(kDebounceLogos, _vaciarCola);
@@ -206,6 +212,7 @@ class RetoLogosController extends Notifier<RetoLogos> {
           final version = (mapa['version'] as num?)?.toInt();
           if (version != null) versiones[empresaId] = version;
         }
+        PerfLog.tick('logo.cache');
         state = state.fusionar(
           idsConsultados: lote,
           retoEmpresa: retoEmpresa,

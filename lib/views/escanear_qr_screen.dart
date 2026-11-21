@@ -8,6 +8,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../core/realtime/realtime_sync.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/qr_rumbo.dart';
+import '../../../core/perf/perf_log.dart';
 import '../../../controllers/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -235,6 +236,7 @@ class _EscanearQrScreenState extends ConsumerState<EscanearQrScreen>
 
   @override
   Widget build(BuildContext context) {
+    PerfLog.tick('build.EscanearQr');
     return Scaffold(
       backgroundColor: AppColors.navy900,
       appBar: AppBar(

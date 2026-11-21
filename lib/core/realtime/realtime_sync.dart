@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../controllers/providers.dart';
+import '../perf/perf_log.dart';
 
 /// Tablas escuchadas con Supabase Realtime ("Postgres Changes").
 ///
@@ -106,7 +107,13 @@ class RealtimeController extends StateNotifier<RealtimeEstado> {
 
   /// Abre los canales para este usuario. Si ya eran de él, no hace nada.
   void sincronizar(String userId) {
+    if (desactivarRealtime) {
+      PerfLog.note('realtime DESACTIVADO por bandera: no se abren canales');
+      detener();
+      return;
+    }
     if (_userId == userId && _canales.isNotEmpty) return;
+    PerfLog.note('realtime.sincronizar usuario=${userId.length} chars');
     detener();
     _userId = userId;
     _abrirCanales(userId);
@@ -232,6 +239,8 @@ class RealtimeController extends StateNotifier<RealtimeEstado> {
   // ─── Eventos ────────────────────────────────────────────────────────────
 
   void _alCambiar(PostgresChangePayload payload) {
+    PerfLog.tick('realtime.evento');
+    PerfLog.note('realtime tabla=${payload.table} tipo=${payload.eventType}');
     if (_userId == null || _pausado) return; // Cuenta cerrada o pausado.
     final registro = payload.newRecord ?? const <String, dynamic>{};
     final anterior = payload.oldRecord ?? const <String, dynamic>{};

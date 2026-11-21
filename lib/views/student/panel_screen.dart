@@ -24,6 +24,7 @@ import 'widgets/notifications_card.dart';
 import 'widgets/profile_banner.dart';
 import '../../core/utils/comision.dart';
 import '../../core/realtime/realtime_sync.dart';
+import '../../core/perf/perf_log.dart';
 import '../../core/theme/breakpoints.dart';
 
 /// Panel del estudiante (pestaña "Panel").
@@ -32,6 +33,7 @@ class PanelScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    PerfLog.tick('build.PanelScreen');
     escucharRealtime(ref, (e) {
       if (esEventoDeLogro(e)) {
         ref.invalidate(userProfileProvider);

@@ -23,6 +23,7 @@ import '../../widgets/reto_logo_panel.dart';
 import '../../widgets/section_header.dart' show RumboSkeleton;
 import '../../widgets/section_header.dart' show AnimatedProgressBar;
 import '../../../core/utils/comision.dart';
+import '../../../core/perf/perf_log.dart';
 import 'formulario_postulacion.dart';
 import '../../../core/theme/breakpoints.dart';
 
@@ -33,6 +34,7 @@ class RetoDetalleScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    PerfLog.tick('build.DetalleReto');
     final state = ref.watch(retoDetalleControllerProvider(id));
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = Breakpoints.deAncho(width) == TipoPantalla.ancho;

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../controllers/providers.dart';
+import '../../core/perf/perf_log.dart';
 import '../../models/reto.dart' as api;
 import '../../models/student_profile.dart';
 import '../models/rumbo_models.dart';
@@ -319,6 +320,10 @@ int _porcentajePerfil(StudentProfile profile) {
 /// sistema real de notificaciones (TODO(backend): pendiente del SQL).
 final notificacionesProvider = FutureProvider.autoDispose<List<Notificacion>>((ref) async {
   ref.watch(authUserIdProvider); // Se reconstruye al cambiar de cuenta.
+  if (desactivarNotificaciones) {
+    PerfLog.note('notificaciones DESACTIVADAS por bandera');
+    return const [];
+  }
   if (kDebugMode) {
     return kNotificaciones;
   }
