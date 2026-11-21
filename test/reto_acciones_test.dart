@@ -232,6 +232,20 @@ void main() {
     );
   });
 
+  testWidgets('El menú de 3 puntos se ve completo a 360 px', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await _bombear(tester, controlador: _Controlador(retos: [_reto()]));
+    await _abrirMenu(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Editar'), findsOneWidget);
+    expect(find.text('Cerrar'), findsOneWidget);
+    expect(find.text('Eliminar'), findsOneWidget);
+  });
+
   testWidgets('ESTADO_INVALIDO al cerrar: "ya estaba cerrado" en rojo',
       (tester) async {
     await _bombear(
