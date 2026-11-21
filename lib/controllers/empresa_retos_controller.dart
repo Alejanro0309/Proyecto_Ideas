@@ -139,33 +139,34 @@ class EmpresaRetosController extends StateNotifier<EmpresaState> {
     }
   }
 
-  Future<String?> cerrar(String retoId) async {
+  /// Estado de edición del reto (bloqueos, permiso de eliminar/cerrar).
+  Future<EstadoEdicionReto> estadoEdicion(String retoId) =>
+      _repo.estadoEdicionReto(retoId);
+
+  Future<ResultadoAccionReto> cerrar(String retoId) async {
     try {
       await _repo.cerrarReto(retoId);
-      await cargar();
-      return null;
+      await cargar(silenciosa: true);
+      return const ResultadoAccionReto.ok();
     } catch (e, st) {
       debugPrint('[empresa-retos] cerrar FALLÓ: $e\n$st');
-      return _mensaje(e);
+      // Si el servidor falló, la lista puede estar desactualizada.
+      await cargar(silenciosa: true);
+      return ResultadoAccionReto.fallo(codigoErrorExcepcion(e) ?? '');
     }
   }
 
-  Future<String?> eliminar(String retoId) async {
+  Future<ResultadoAccionReto> eliminar(String retoId) async {
     try {
       await _repo.eliminarReto(retoId);
-      await cargar();
-      return null;
+      await cargar(silenciosa: true);
+      return const ResultadoAccionReto.ok();
     } catch (e, st) {
       debugPrint('[empresa-retos] eliminar FALLÓ: $e\n$st');
-      return _mensaje(e);
+      // Si la app lo permitía pero el servidor falló, recarga.
+      await cargar(silenciosa: true);
+      return ResultadoAccionReto.fallo(codigoErrorExcepcion(e) ?? '');
     }
-  }
-
-  String _mensaje(Object e) {
-    if (e is RetoConActividadException) {
-      return 'Este reto ya tiene candidatos o estudiantes. Puedes cerrarlo, pero no eliminarlo.';
-    }
-    return traducirExcepcion(e);
   }
 }
 

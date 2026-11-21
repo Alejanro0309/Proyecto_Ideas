@@ -9,8 +9,10 @@ import '../../../controllers/reto_gestion_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../models/reto_empresa.dart';
 import '../../../utils/fecha_es.dart';
+import '../widgets/app_snack.dart';
 import '../widgets/rumbo_card.dart';
 import '../widgets/rumbo_chips.dart';
+import 'widgets/reto_acciones.dart';
 import '../../core/realtime/realtime_sync.dart';
 import '../../core/theme/breakpoints.dart';
 
@@ -113,7 +115,15 @@ class _EmpresaDetalleScreenState extends ConsumerState<EmpresaDetalleScreen>
                                   ],
                                 ),
                                 const SizedBox(height: 16),
-                                _Cabecera(reto: state.reto!),
+                                _Cabecera(
+                                  reto: state.reto!,
+                                  estadoEdicion: state.estadoEdicion,
+                                  trabajando: state.participantes
+                                      .where((p) =>
+                                          p.estado == 'aceptado' ||
+                                          p.estado == 'entregado')
+                                      .length,
+                                ),
                                 const SizedBox(height: 24),
                                 TabBar(
                                   controller: _tabs,
@@ -193,12 +203,28 @@ class _EmpresaDetalleScreenState extends ConsumerState<EmpresaDetalleScreen>
   }
 }
 
-class _Cabecera extends StatelessWidget {
-  const _Cabecera({required this.reto});
+class _Cabecera extends ConsumerWidget {
+  const _Cabecera({
+    required this.reto,
+    this.estadoEdicion,
+    this.trabajando = 0,
+  });
+
   final RetoEditable reto;
 
+  /// Bloqueos y permisos del servidor (`estado_edicion_reto`).
+  final EstadoEdicionReto? estadoEdicion;
+
+  /// Estudiantes con el reto sin terminar (aceptado o entregado).
+  final int trabajando;
+
+  bool get _cerrado =>
+      reto.estado == 'cerrado' ||
+      reto.estado == 'completado' ||
+      (estadoEdicion?.cerradoOCompletado ?? false);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return RumboCard(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -221,6 +247,11 @@ class _Cabecera extends StatelessWidget {
               _BadgeEstado(estado: reto.estado),
             ],
           ),
+          // Cerrado pero con estudiantes trabajando: se avisa debajo.
+          if (_cerrado && trabajando > 0) ...[
+            const SizedBox(height: 8),
+            _ChipTrabajando(numero: trabajando),
+          ],
           const SizedBox(height: 8),
           Text(
             '${reto.areaNombre} · US\$${reto.presupuestoUsd} · '
@@ -235,15 +266,27 @@ class _Cabecera extends StatelessWidget {
             spacing: 12,
             runSpacing: 8,
             children: [
-              OutlinedButton.icon(
-                onPressed: () => context.go('/empresa/retos/${reto.id}/editar'),
-                icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('Editar'),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => _confirmarCerrar(context, reto.id),
-                icon: const Icon(Icons.lock_outline, size: 18),
-                label: const Text('Cerrar'),
+              // Cerrado o completado: nada se edita ni se cierra de nuevo.
+              if (!_cerrado) ...[
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      context.go('/empresa/retos/${reto.id}/editar'),
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: const Text('Editar'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => cerrarRetoAccion(context, ref, reto.id),
+                  icon: const Icon(Icons.lock_outline, size: 18),
+                  label: const Text('Cerrar'),
+                ),
+              ],
+              TextButton.icon(
+                onPressed: () => _eliminar(context, ref),
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: const Text('Eliminar'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.error,
+                ),
               ),
             ],
           ),
@@ -252,28 +295,42 @@ class _Cabecera extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmarCerrar(BuildContext context, String id) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: const Text('¿Cerrar este reto?'),
-        content: const Text(
-          'Dejará de recibir postulaciones. Los estudiantes que ya trabajan en '
-          'él podrán terminar.',
+  Future<void> _eliminar(BuildContext context, WidgetRef ref) async {
+    final borrada = await eliminarRetoAccion(
+      context,
+      ref,
+      reto.id,
+      puedeEliminarLocal: trabajando == 0,
+    );
+    if (borrada && context.mounted) {
+      context.go('/empresa/retos');
+    }
+  }
+}
+
+/// Aviso de "cerrado pero con estudiantes dentro".
+class _ChipTrabajando extends StatelessWidget {
+  const _ChipTrabajando({required this.numero});
+  final int numero;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.yellowSoft,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        '$numero estudiante${numero == 1 ? '' : 's'} trabajando'
+        '${numero == 1 ? '' : 's'}',
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: AppColors.amberText,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(d, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(d, true),
-            child: const Text('Cerrar'),
-          ),
-        ],
       ),
     );
-    if (ok != true) return;
   }
 }
 
@@ -645,9 +702,11 @@ class _CandidatoCard extends ConsumerWidget {
     if (ok != true) return;
     final error = await controller.seleccionar(candidato.postulacionId, '');
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error ?? 'Candidato seleccionado')),
-    );
+    if (error != null) {
+      AppSnack.error(context, error);
+    } else {
+      AppSnack.exito(context, 'Candidato seleccionado');
+    }
   }
 
   Future<void> _descartar(
@@ -674,9 +733,11 @@ class _CandidatoCard extends ConsumerWidget {
     if (ok != true) return;
     final error = await controller.descartar(candidato.postulacionId);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error ?? 'Candidato descartado')),
-    );
+    if (error != null) {
+      AppSnack.error(context, error);
+    } else {
+      AppSnack.exito(context, 'Candidato descartado');
+    }
   }
 }
 
@@ -865,9 +926,7 @@ class _ParticipanteCard extends StatelessWidget {
                 icon: const Icon(Icons.copy, size: 16),
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: participante.correo));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Correo copiado')),
-                  );
+                  AppSnack.exito(context, 'Correo copiado');
                 },
                 tooltip: 'Copiar',
               ),
@@ -1188,9 +1247,11 @@ class _EntregaCard extends ConsumerWidget {
         .aprobar(participante.aceptacionId,
             calificacion: calificacion, comentario: '');
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error ?? 'Entrega aprobada')),
-    );
+    if (error != null) {
+      AppSnack.error(context, error);
+    } else {
+      AppSnack.exito(context, 'Entrega aprobada');
+    }
   }
 
   Future<void> _pedirCambios(BuildContext context, WidgetRef ref) async {
@@ -1226,10 +1287,9 @@ class _EntregaCard extends ConsumerWidget {
 
     if (ok != true) return;
     if (comentario.length < 3) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Escribe qué debe corregir (mínimo 3 caracteres).'),
-        ),
+      AppSnack.error(
+        context,
+        'Escribe qué debe corregir (mínimo 3 caracteres).',
       );
       return;
     }
@@ -1244,9 +1304,11 @@ class _EntregaCard extends ConsumerWidget {
         .read(retoGestionControllerProvider(retoId).notifier)
         .devolver(participante.aceptacionId, comentario);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error ?? 'Se pidieron cambios')),
-    );
+    if (error != null) {
+      AppSnack.error(context, error);
+    } else {
+      AppSnack.exito(context, 'Se pidieron cambios');
+    }
   }
 
   Future<void> _abrir(String url) async {

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/mi_reto.dart';
@@ -66,6 +68,12 @@ class PreguntaCorrectaInvalidaException implements Exception {}
 
 class DatosInvalidosException implements Exception {}
 
+/// Se intentó cambiar título, pago, área o duración de un reto publicado.
+class CamposBloqueadosException implements Exception {}
+
+/// La respuesta del servidor no es un mapa.
+class FormatoInesperadoException implements Exception {}
+
 class RetoYaAceptadoException implements Exception {}
 
 class ChecklistIncompletoException implements Exception {}
@@ -81,10 +89,11 @@ String traducirErrorServidor(String code, String message) {
     'RETO_NO_DISPONIBLE' => 'Este reto ya no está disponible.',
     'RETO_CERRADO' => 'Este reto está cerrado y no se puede editar.',
     'RETO_CON_ACTIVIDAD' =>
-      'Este reto ya tiene candidatos o estudiantes. Puedes cerrarlo, pero no eliminarlo.',
+      'Este reto ya tiene un estudiante seleccionado y no se puede eliminar.',
+    'CAMPOS_BLOQUEADOS' => 'Ese dato no se puede cambiar después de publicar.',
     'CUPOS_COMPLETOS' => 'Ya no quedan cupos en este reto.',
     'CUPOS_INVALIDOS' =>
-      'Los cupos no pueden ser menos que los estudiantes ya seleccionados.',
+      'Los cupos no pueden ser menos que los estudiantes seleccionados.',
     'YA_POSTULADO' => 'Ya te postulaste a este reto.',
     'SOLO_ESTUDIANTES' => 'Las cuentas de empresa no pueden postularse.',
     'RESPUESTA_FALTANTE' => 'Responde las 3 preguntas.',
@@ -130,10 +139,12 @@ String traducirExcepcion(Object e) => switch (e) {
       RetoNoDisponibleException() => 'Este reto ya no está disponible.',
       RetoCerradoException() => 'Este reto está cerrado y no se puede editar.',
       RetoConActividadException() =>
-        'Este reto ya tiene candidatos o estudiantes. Puedes cerrarlo, pero no eliminarlo.',
+        'Este reto ya tiene un estudiante seleccionado y no se puede eliminar.',
+      CamposBloqueadosException() =>
+        'Ese dato no se puede cambiar después de publicar.',
       CuposCompletosException() => 'Ya no quedan cupos en este reto.',
       CuposInvalidosException() =>
-        'Los cupos no pueden ser menos que los estudiantes ya seleccionados.',
+        'Los cupos no pueden ser menos que los estudiantes seleccionados.',
       YaPostuladoException() => 'Ya te postulaste a este reto.',
       SoloEstudiantesException() =>
         'Las cuentas de empresa no pueden postularse.',
@@ -167,6 +178,22 @@ String traducirExcepcion(Object e) => switch (e) {
       ChecklistIncompletoException() =>
         'Completa el checklist antes de enviar a revisión.',
       _ => traducirErrorServidor('', e.toString()),
+    };
+
+/// Código de error del servidor que corresponde a una excepción tipada.
+///
+/// Sirve para que las acciones (cerrar, eliminar) traduzcan el fallo en UN
+/// solo lugar y el texto sea el mismo desde todos los botones.
+String? codigoErrorExcepcion(Object e) => switch (e) {
+      RetoConActividadException() => 'RETO_CON_ACTIVIDAD',
+      RetoSinPermisoException() || SinPermisoException() => 'SIN_PERMISO',
+      RetoNoEncontradoException() => 'RETO_NO_ENCONTRADO',
+      RetoCerradoException() => 'RETO_CERRADO',
+      EstadoInvalidoException() => 'ESTADO_INVALIDO',
+      CamposBloqueadosException() => 'CAMPOS_BLOQUEADOS',
+      CuposInvalidosException() => 'CUPOS_INVALIDOS',
+      FechaInvalidaException() => 'FECHA_INVALIDA',
+      _ => null,
     };
 
 /// Convierte un `PostgrestException` en la excepción correspondiente.
@@ -212,6 +239,7 @@ Never _lanzar(PostgrestException e) {
     throw PreguntaCorrectaInvalidaException();
   }
   if (m.contains('DATOS_INVALIDOS')) throw DatosInvalidosException();
+  if (m.contains('CAMPOS_BLOQUEADOS')) throw CamposBloqueadosException();
   if (m.contains('RETO_YA_ACEPTADO')) throw RetoYaAceptadoException();
   if (m.contains('CHECKLIST_INCOMPLETO')) throw ChecklistIncompletoException();
   if (code == '23514') throw DatosInvalidosException();
@@ -381,6 +409,27 @@ class RetosRepository {
           .rpc('detalle_reto_empresa', params: {'p_reto_id': retoId});
       if (data == null) return null;
       return RetoEditable.fromJson(data as Map<String, dynamic>);
+    } on PostgrestException catch (e) {
+      _lanzar(e);
+    }
+  }
+
+  /// Estado de edición del reto (función `estado_edicion_reto`).
+  ///
+  /// Dice qué campos están bloqueados y si se puede eliminar o cerrar.
+  Future<EstadoEdicionReto> estadoEdicionReto(String retoId) async {
+    try {
+      final data = await _client
+          .rpc('estado_edicion_reto', params: {'p_reto_id': retoId});
+      if (data is Map<String, dynamic>) {
+        return EstadoEdicionReto.fromJson(data);
+      }
+      if (data is String && data.isNotEmpty) {
+        return EstadoEdicionReto.fromJson(
+          Map<String, dynamic>.from(jsonDecode(data) as Map),
+        );
+      }
+      throw FormatoInesperadoException();
     } on PostgrestException catch (e) {
       _lanzar(e);
     }

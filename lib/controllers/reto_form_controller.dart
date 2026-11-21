@@ -12,24 +12,33 @@ class RetoFormState {
     this.isSaving = false,
     this.errorMessage,
     this.modoBloqueado = false,
+    this.estadoEdicion,
   });
   final bool isLoading;
   final bool isSaving;
   final String? errorMessage;
   final bool modoBloqueado;
 
+  /// Bloqueos y permisos según el servidor (`estado_edicion_reto`).
+  final EstadoEdicionReto? estadoEdicion;
+
   RetoFormState copyWith({
     bool? isLoading,
     bool? isSaving,
     String? errorMessage,
     bool? modoBloqueado,
+    EstadoEdicionReto? estadoEdicion,
     bool limpiarError = false,
+    bool limpiarEstado = false,
   }) =>
       RetoFormState(
         isLoading: isLoading ?? this.isLoading,
         isSaving: isSaving ?? this.isSaving,
         errorMessage: limpiarError ? null : (errorMessage ?? this.errorMessage),
         modoBloqueado: modoBloqueado ?? this.modoBloqueado,
+        estadoEdicion: limpiarEstado
+            ? null
+            : (estadoEdicion ?? this.estadoEdicion),
       );
 }
 
@@ -53,9 +62,19 @@ class RetoFormController extends StateNotifier<RetoFormState> {
       // dueño del reto la ve).
       final preguntas = await _repo.preguntasRetoEmpresa(_retoId!);
       final completo = reto.copyWith(preguntas: preguntas);
+      // Bloqueos según el servidor. Si la función no está aplicada, se usa
+      // `bloqueado` del detalle (hay estudiante seleccionado).
+      EstadoEdicionReto? estado;
+      try {
+        estado = await _repo.estadoEdicionReto(_retoId!);
+      } catch (e, st) {
+        debugPrint('[reto-form] estado_edicion_reto FALLÓ: $e\n$st');
+      }
       state = state.copyWith(
         isLoading: false,
         modoBloqueado: completo.bloqueado,
+        estadoEdicion: estado,
+        limpiarEstado: true,
       );
       return completo;
     } catch (e, st) {

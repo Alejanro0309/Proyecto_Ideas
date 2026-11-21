@@ -189,6 +189,98 @@ class RetoEditable extends Equatable {
   List<Object?> get props => [id, estado, bloqueado];
 }
 
+/// Estado de edición de un reto (función `estado_edicion_reto`).
+///
+/// Es la única fuente de verdad sobre qué se puede tocar: el servidor ya
+/// aplicó las reglas, la app solo las refleja.
+class EstadoEdicionReto extends Equatable {
+  const EstadoEdicionReto({
+    required this.estado,
+    required this.seleccionados,
+    required this.enCurso,
+    required this.completados,
+    required this.postulacionesPendientes,
+    required this.postulacionesTotal,
+    required this.puedeEliminar,
+    required this.puedeCerrar,
+    required this.puedeEditar,
+    required this.camposBasicosBloqueados,
+    required this.entregablesBloqueados,
+    required this.preguntasBloqueadas,
+    required this.habilidadesBloqueadas,
+  });
+
+  factory EstadoEdicionReto.fromJson(Map<String, dynamic> j) =>
+      EstadoEdicionReto(
+        estado: (j['estado'] as String?) ?? 'borrador',
+        seleccionados: (j['seleccionados'] as num?)?.toInt() ?? 0,
+        enCurso: (j['en_curso'] as num?)?.toInt() ?? 0,
+        completados: (j['completados'] as num?)?.toInt() ?? 0,
+        postulacionesPendientes:
+            (j['postulaciones_pendientes'] as num?)?.toInt() ?? 0,
+        postulacionesTotal: (j['postulaciones_total'] as num?)?.toInt() ?? 0,
+        puedeEliminar: (j['puede_eliminar'] as bool?) ?? false,
+        puedeCerrar: (j['puede_cerrar'] as bool?) ?? false,
+        puedeEditar: (j['puede_editar'] as bool?) ?? false,
+        camposBasicosBloqueados:
+            (j['campos_basicos_bloqueados'] as bool?) ?? false,
+        entregablesBloqueados: (j['entregables_bloqueados'] as bool?) ?? false,
+        preguntasBloqueadas: (j['preguntas_bloqueadas'] as bool?) ?? false,
+        habilidadesBloqueadas: (j['habilidades_bloqueadas'] as bool?) ?? false,
+      );
+
+  final String estado;
+  final int seleccionados;
+  final int enCurso;
+  final int completados;
+  final int postulacionesPendientes;
+  final int postulacionesTotal;
+  final bool puedeEliminar;
+  final bool puedeCerrar;
+  final bool puedeEditar;
+
+  /// Título, pago, área y duración.
+  final bool camposBasicosBloqueados;
+  final bool entregablesBloqueados;
+  final bool preguntasBloqueadas;
+  final bool habilidadesBloqueadas;
+
+  /// Cerrado o completado: nada se edita.
+  bool get cerradoOCompletado => estado == 'cerrado' || estado == 'completado';
+
+  @override
+  List<Object?> get props => [
+        estado,
+        puedeEliminar,
+        puedeCerrar,
+        puedeEditar,
+        camposBasicosBloqueados,
+        entregablesBloqueados,
+        preguntasBloqueadas,
+        habilidadesBloqueadas,
+      ];
+}
+
+/// Resultado de cerrar o eliminar un reto.
+///
+/// Viaja el CÓDIGO del servidor (no el texto) para que el mensaje se traduzca
+/// en un solo lugar y sea igual desde todos los botones.
+class ResultadoAccionReto {
+  const ResultadoAccionReto._(this.exito, this.codigo);
+
+  const ResultadoAccionReto.ok() : this._(true, null);
+
+  const ResultadoAccionReto.fallo(String codigo) : this._(false, codigo);
+
+  final bool exito;
+  final String? codigo;
+
+  static const codigoActividad = 'RETO_CON_ACTIVIDAD';
+  static const codigoSinPermiso = 'SIN_PERMISO';
+  static const codigoNoEncontrado = 'RETO_NO_ENCONTRADO';
+  static const codigoEstadoInvalido = 'ESTADO_INVALIDO';
+}
+
 /// Respuesta de un candidato a una pregunta.
 class RespuestaPregunta {
   const RespuestaPregunta({

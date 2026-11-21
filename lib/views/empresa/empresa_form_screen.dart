@@ -13,6 +13,7 @@ import '../../../utils/fecha_es.dart';
 import 'widgets/pregunta_reto_card.dart';
 import 'widgets/preguntas_sugeridas_sheet.dart';
 import '../widgets/rumbo_card.dart';
+import '../widgets/app_snack.dart';
 import '../../core/utils/comision.dart';
 
 /// Crear o editar un reto: `/empresa/retos/nuevo` y `/empresa/retos/:id/editar`.
@@ -43,6 +44,9 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
   List<PreguntaReto> _preguntas = [];
   bool _modoBloqueado = false;
   bool _cargado = false;
+
+  /// Estado del reto cargado (`borrador`, `publicado`, `cerrado`...).
+  String _retoEstado = 'borrador';
   bool _mostrarErroresPreguntas = false;
   int _versionPreguntas = 0;
 
@@ -72,6 +76,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
       _fechaLimite = reto.fechaLimite;
       _preguntas = reto.preguntas;
       _modoBloqueado = reto.bloqueado;
+      _retoEstado = reto.estado;
       _cargado = true;
       _versionPreguntas++;
     });
@@ -230,6 +235,50 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
     final state = ref.watch(retoFormControllerProvider(widget.retoId));
     final areasAsync = ref.watch(areasProvider);
 
+    final editando = widget.retoId != null;
+    final bloqueos = _bloqueosDe(state);
+    // Cerrado o completado: no se ofrece nada editable.
+    final cerradoOCompletado = bloqueos.cerrado;
+    // Si el servidor no respondió, se deduce del estado del reto.
+    final camposBasicosBloqueados = bloqueos.camposBasicos;
+    final habilidadesBloqueadas = bloqueos.habilidades;
+    final entregablesBloqueados = bloqueos.entregables;
+    final preguntasBloqueadas = bloqueos.preguntas;
+    final seleccionados = bloqueos.seleccionados;
+    final postulaciones = bloqueos.postulaciones;
+
+    if (editando && cerradoOCompletado && _cargado) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: RumboCard(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AppBanner.error(
+                    'Este reto está cerrado y no se puede editar.',
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => context.go('/empresa/retos'),
+                        child: const Text('Volver a mis retos'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     // La pantalla vive en `/empresa/retos/nuevo` y `/:id/editar`, que son
     // rutas HIJAS del shell, así que el Scaffold y la barra los da el shell.
     return Form(
@@ -268,18 +317,43 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                   ),
                   const SizedBox(height: 24),
                   if (state.errorMessage != null) ...[
-                    _BannerError(mensaje: state.errorMessage!),
+                    AppBanner.error(state.errorMessage!),
                     const SizedBox(height: 16),
                   ],
-                  if (_modoBloqueado) ...[
-                    _BannerBloqueado(),
+                  if (editando) ...[
+                    const AppBanner.info(
+                      'Si cambias la descripción, los estudiantes verán el '
+                      'texto nuevo.',
+                    ),
                     const SizedBox(height: 16),
                   ],
-                  _seccionDatos(areasAsync),
+                  if (camposBasicosBloqueados) ...[
+                    const AppBanner.aviso(
+                      'Para corregir el título o el pago, elimina este reto '
+                      '(si nadie fue seleccionado) y crea uno nuevo.',
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (_modoBloqueado || seleccionados > 0) ...[
+                    const AppBanner.aviso(
+                      'Este reto ya tiene estudiantes seleccionados. Solo '
+                      'puedes editar la descripción, la fecha límite y los '
+                      'cupos.',
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  _seccionDatos(
+                    areasAsync,
+                    bloqueados: camposBasicosBloqueados,
+                    habilidadesBloqueadas: habilidadesBloqueadas,
+                  ),
                   const SizedBox(height: 24),
-                  _seccionEntregables(),
+                  _seccionEntregables(bloqueado: entregablesBloqueados),
                   const SizedBox(height: 24),
-                  _seccionPreguntas(),
+                  _seccionPreguntas(
+                    bloqueado: preguntasBloqueadas,
+                    porPostulaciones: postulaciones > 0 && seleccionados == 0,
+                  ),
                   const SizedBox(height: 24),
                   // Barra de acciones (antes era bottomNavigationBar). En el
                   // teléfono se apilan: dos botones de ancho completo son más
@@ -334,7 +408,11 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
     );
   }
 
-  Widget _seccionDatos(AsyncValue<List<Area>> areasAsync) {
+  Widget _seccionDatos(
+    AsyncValue<List<Area>> areasAsync, {
+    required bool bloqueados,
+    required bool habilidadesBloqueadas,
+  }) {
     return RumboCard(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -351,11 +429,14 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _tituloCtrl,
-            enabled: !_modoBloqueado,
+            enabled: !bloqueados,
             maxLength: 120,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Título',
-              helperText: 'Entre 5 y 120 caracteres',
+              helperText: bloqueados
+                  ? 'No se puede cambiar después de publicar'
+                  : 'Entre 5 y 120 caracteres',
+              suffixIcon: bloqueados ? _candado() : null,
             ),
             validator: (v) {
               final t = (v ?? '').trim();
@@ -383,18 +464,30 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                     ),
                   ),
               ],
-              onChanged:
-                  _modoBloqueado ? null : (v) => setState(() => _areaSlug = v),
-              decoration: const InputDecoration(labelText: 'Área'),
+              onChanged: bloqueados ? null : (v) => setState(() => _areaSlug = v),
+              decoration: InputDecoration(
+                labelText: 'Área',
+                helperText: bloqueados
+                    ? 'No se puede cambiar después de publicar'
+                    : null,
+                suffixIcon: bloqueados ? _candado() : null,
+              ),
               validator: (v) => v == null ? 'Elige un área.' : null,
             ),
           ),
           const SizedBox(height: 16),
           _HabilidadesForm(
-            enabled: !_modoBloqueado,
+            enabled: !habilidadesBloqueadas,
             seleccionadas: _habilidades,
             onChanged: (h) => setState(() => _habilidades = h),
           ),
+          if (habilidadesBloqueadas) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'No se puede cambiar después de publicar',
+              style: TextStyle(fontSize: 12, color: AppColors.inkMuted),
+            ),
+          ],
           const SizedBox(height: 16),
           TextFormField(
             controller: _descCtrl,
@@ -416,12 +509,15 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                   DropdownMenuItem(
                       value: d, child: Text(d == 1 ? '1 día' : '$d días')),
               ],
-              onChanged: _modoBloqueado
+              onChanged: bloqueados
                   ? null
                   : (v) => setState(() => _duracion = v ?? 3),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Duración',
-                helperText: 'Días que tendrá el estudiante para entregar',
+                helperText: bloqueados
+                    ? 'No se puede cambiar después de publicar'
+                    : 'Días que tendrá el estudiante para entregar',
+                suffixIcon: bloqueados ? _candado() : null,
               ),
             );
             final presupuesto = Column(
@@ -429,14 +525,17 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
               children: [
                 TextFormField(
                   controller: _pagoCtrl,
-                  enabled: !_modoBloqueado,
+                  enabled: !bloqueados,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Presupuesto',
                     prefixText: 'US\$ ',
-                    helperText: 'Lo que paga la empresa',
+                    helperText: bloqueados
+                        ? 'No se puede cambiar después de publicar'
+                        : 'Lo que paga la empresa',
+                    suffixIcon: bloqueados ? _candado() : null,
                   ),
-                  onChanged: _modoBloqueado ? null : (_) => setState(() {}),
+                  onChanged: bloqueados ? null : (_) => setState(() {}),
                   validator: (v) {
                     final n = int.tryParse(v ?? '');
                     if (n == null || n < 1)
@@ -522,7 +621,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
     );
   }
 
-  Widget _seccionEntregables() {
+  Widget _seccionEntregables({required bool bloqueado}) {
     return RumboCard(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -537,11 +636,17 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Escribe lo que debe entregar el estudiante. Lo marcará como una lista de '
-            'pendientes.',
-            style: TextStyle(fontSize: 13, color: AppColors.inkMuted),
+          Text(
+            bloqueado
+                ? 'No se puede cambiar después de publicar'
+                : 'Escribe lo que debe entregar el estudiante. Lo marcará como '
+                    'una lista de pendientes.',
+            style: const TextStyle(fontSize: 13, color: AppColors.inkMuted),
           ),
+          if (bloqueado) ...[
+            const SizedBox(height: 8),
+            _avisoCandado('No se puede cambiar después de publicar'),
+          ],
           const SizedBox(height: 16),
           for (var i = 0; i < _entregables.length; i++)
             Padding(
@@ -551,7 +656,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                   Expanded(
                     child: TextFormField(
                       initialValue: _entregables[i],
-                      enabled: !_modoBloqueado,
+                      enabled: !bloqueado,
                       maxLength: 140,
                       onChanged: (v) => _entregables[i] = v,
                       decoration: InputDecoration(
@@ -559,12 +664,12 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                         suffixIcon: _entregables.length > 1
                             ? IconButton(
                                 icon: const Icon(Icons.close, size: 18),
-                                onPressed: _modoBloqueado
+                                onPressed: bloqueado
                                     ? null
                                     : () => setState(
                                         () => _entregables.removeAt(i)),
                               )
-                            : null,
+                            : (bloqueado ? _candado() : null),
                       ),
                     ),
                   ),
@@ -574,7 +679,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
           Text('${_entregables.length} de 8'),
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: _modoBloqueado || _entregables.length >= 8
+            onPressed: bloqueado || _entregables.length >= 8
                 ? null
                 : () => setState(() => _entregables.add('')),
             icon: const Icon(Icons.add),
@@ -585,7 +690,10 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
     );
   }
 
-  Widget _seccionPreguntas() {
+  Widget _seccionPreguntas({
+    required bool bloqueado,
+    required bool porPostulaciones,
+  }) {
     return RumboCard(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -600,14 +708,29 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Estas preguntas te ayudan a decidir quién es la persona indicada. '
-            'Los estudiantes las responden al postularse.',
-            style: TextStyle(fontSize: 13, color: AppColors.inkMuted),
+          Text(
+            bloqueado
+                ? (porPostulaciones
+                    ? 'Ya hay postulaciones: las preguntas no se pueden '
+                        'cambiar.'
+                    : 'Ya hay estudiantes seleccionados: las preguntas no se '
+                        'pueden cambiar.')
+                : 'Estas preguntas te ayudan a decidir quién es la persona '
+                    'indicada. Los estudiantes las responden al postularse.',
+            style: const TextStyle(fontSize: 13, color: AppColors.inkMuted),
           ),
+          if (bloqueado) ...[
+            const SizedBox(height: 8),
+            _avisoCandado(
+              porPostulaciones
+                  ? 'Ya hay postulaciones: las preguntas no se pueden cambiar.'
+                  : 'Ya hay estudiantes seleccionados: las preguntas no se '
+                      'pueden cambiar.',
+            ),
+          ],
           const SizedBox(height: 16),
           OutlinedButton(
-            onPressed: _modoBloqueado ? null : _usarLas3Recomendadas,
+            onPressed: bloqueado ? null : _usarLas3Recomendadas,
             child: const Text('Usar las 3 recomendadas'),
           ),
           const SizedBox(height: 16),
@@ -615,7 +738,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
             PreguntaRetoCard(
               key: ValueKey('pregunta-$i-$_versionPreguntas'),
               pregunta: _preguntas[i],
-              bloqueado: _modoBloqueado,
+              bloqueado: bloqueado,
               mostrarError: _mostrarErroresPreguntas,
               onChanged: (p) => setState(() => _preguntas[i] = p),
               onElegirSugerida: () => _elegirSugerida(i),
@@ -626,6 +749,26 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
       ),
     );
   }
+
+  /// Candado + texto de solo lectura.
+  Widget _avisoCandado(String texto) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.lock_outline, size: 16, color: AppColors.inkMuted),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            texto,
+            style: const TextStyle(fontSize: 12, color: AppColors.inkMuted),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _candado() =>
+      const Icon(Icons.lock_outline, size: 18, color: AppColors.inkMuted);
 
   /// Cómo verá el estudiante las 3 preguntas (solo lectura, sin la correcta).
   Widget _vistaPreviaPreguntas() {
@@ -705,52 +848,87 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
     if (elegida != null) setState(() => _fechaLimite = elegida);
   }
 
+  /// Bloqueos vigentes en este momento (según el servidor).
+  _BloqueosReto _bloqueosDe(RetoFormState state) {
+    final editando = widget.retoId != null;
+    final estado = state.estadoEdicion;
+    return _BloqueosReto(
+      camposBasicos: estado?.camposBasicosBloqueados ??
+          (editando && _retoEstado != 'borrador'),
+      habilidades: estado?.habilidadesBloqueadas ?? _modoBloqueado,
+      entregables: estado?.entregablesBloqueados ?? _modoBloqueado,
+      preguntas: estado?.preguntasBloqueadas ?? _modoBloqueado,
+      seleccionados: estado?.seleccionados ?? 0,
+      postulaciones: estado?.postulacionesTotal ?? 0,
+      cerrado: estado?.cerradoOCompletado ??
+          (editando &&
+              (_retoEstado == 'cerrado' || _retoEstado == 'completado')),
+    );
+  }
+
   Future<void> _guardar({required bool publicar}) async {
+    final bloqueos = _bloqueosDe(
+      ref.read(retoFormControllerProvider(widget.retoId)),
+    );
+    final editando = widget.retoId != null;
+
     if (!_formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Revisa los campos en rojo.')),
-      );
+      AppSnack.error(context, 'Revisa los campos en rojo.');
       return;
     }
 
     final entregables =
         _entregables.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
-    if (publicar && entregables.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Agrega al menos 1 entregable para publicar.')),
-      );
+
+    // Solo se exigen al publicar un reto NUEVO: si ya está publicado, los
+    // entregables y las preguntas pueden estar bloqueados.
+    if (!editando && publicar && entregables.isEmpty) {
+      AppSnack.error(context, 'Agrega al menos 1 entregable para publicar.');
       return;
     }
 
-    if (publicar && !PreguntasValidador.estanCompletas(_preguntas)) {
+    if (!editando && publicar &&
+        !PreguntasValidador.estanCompletas(_preguntas)) {
       setState(() => _mostrarErroresPreguntas = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-              'Completa las 3 preguntas (el enunciado de 5 a 250 caracteres).'),
-        ),
+      AppSnack.error(
+        context,
+        'Completa las 3 preguntas (el enunciado de 5 a 250 caracteres).',
       );
       return;
     }
 
+    // Cupos: nunca menos que los estudiantes ya seleccionados.
+    if (_cupos < bloqueos.seleccionados) {
+      AppSnack.error(
+        context,
+        'Los cupos no pueden ser menos que los estudiantes seleccionados.',
+      );
+      return;
+    }
+
+    // En edición se envía SOLO lo editable: lo bloqueado no se manda y el
+    // servidor lo conserva.
     final datos = <String, dynamic>{
-      'titulo': _tituloCtrl.text.trim(),
       'descripcion': _descCtrl.text.trim(),
-      'area_slug': _areaSlug,
-      'habilidades': _habilidades,
-      'duracion_dias': _duracion,
-      'presupuesto_usd': int.tryParse(_pagoCtrl.text) ?? 0,
       'fecha_limite': _fechaLimite.toIso8601String().split('T').first,
       'cupos': _cupos,
-      'entregables': entregables,
+    };
+    if (!bloqueos.camposBasicos) {
+      datos['titulo'] = _tituloCtrl.text.trim();
+      datos['area_slug'] = _areaSlug;
+      datos['duracion_dias'] = _duracion;
+      datos['presupuesto_usd'] = int.tryParse(_pagoCtrl.text) ?? 0;
+    }
+    if (!bloqueos.habilidades) datos['habilidades'] = _habilidades;
+    if (!bloqueos.entregables) datos['entregables'] = entregables;
+    if (!bloqueos.preguntas) {
       // Al publicar van las 3; en borrador solo las completas.
-      'preguntas': [
+      datos['preguntas'] = [
         for (final p in _preguntas)
           if (publicar || PreguntasValidador.completa(p))
             p.copyWith(enunciado: p.enunciado.trim()).toJson(),
-      ],
-    };
+      ];
+    }
 
     final controller =
         ref.read(retoFormControllerProvider(widget.retoId).notifier);
@@ -758,60 +936,38 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
 
     if (!mounted) return;
     if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
-      );
+      AppSnack.error(context, error);
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(publicar ? 'Reto publicado' : 'Borrador guardado'),
-        backgroundColor: AppColors.success,
-        behavior: SnackBarBehavior.floating,
-      ),
+    AppSnack.exito(
+      context,
+      editando
+          ? 'Cambios guardados'
+          : (publicar ? 'Reto publicado' : 'Borrador guardado'),
     );
     context.go('/empresa/retos');
   }
 }
 
-class _BannerError extends StatelessWidget {
-  const _BannerError({required this.mensaje});
-  final String mensaje;
+/// Bloqueos del formulario, ya resueltos desde `estado_edicion_reto`.
+class _BloqueosReto {
+  const _BloqueosReto({
+    required this.camposBasicos,
+    required this.habilidades,
+    required this.entregables,
+    required this.preguntas,
+    required this.seleccionados,
+    required this.postulaciones,
+    required this.cerrado,
+  });
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.dangerBg,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        mensaje,
-        style: const TextStyle(fontSize: 13, color: AppColors.error),
-      ),
-    );
-  }
-}
-
-class _BannerBloqueado extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.yellowSoft,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Text(
-        'Este reto ya tiene estudiantes seleccionados. Solo puedes editar la '
-        'descripción, la fecha límite y los cupos.',
-        style: TextStyle(fontSize: 13, color: AppColors.amberText),
-      ),
-    );
-  }
+  final bool camposBasicos;
+  final bool habilidades;
+  final bool entregables;
+  final bool preguntas;
+  final int seleccionados;
+  final int postulaciones;
+  final bool cerrado;
 }
 
 /// Selector de habilidades para el formulario de empresa: escribe y elige del

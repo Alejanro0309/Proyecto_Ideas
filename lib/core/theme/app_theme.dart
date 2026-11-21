@@ -183,10 +183,29 @@ ThemeData buildRumboTheme() {
     ),
     dividerTheme: const DividerThemeData(color: AppColors.line, thickness: 1),
     snackBarTheme: SnackBarThemeData(
+      // Azul marino = informativo. Cualquier otro significado debe venir del
+      // sistema de mensajes (AppSnack), nunca del tema.
       backgroundColor: AppColors.navy900,
       contentTextStyle: GoogleFonts.manrope(color: AppColors.white),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    // Menús de 3 puntos: fondo BLANCO con borde fino y sombra suave. Antes
+    // heredaban el tono durazno del `ColorScheme.fromSeed(orange)`.
+    popupMenuTheme: PopupMenuThemeData(
+      color: AppColors.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 6,
+      shadowColor: const Color(0x330D1B2A),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.line),
+      ),
+      textStyle: GoogleFonts.manrope(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: AppColors.navy900,
+      ),
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: AppColors.orange,

@@ -24,8 +24,12 @@ class RetoGestionState {
     this.errorParticipantes,
     this.detalleParticipantes,
     this.esRedParticipantes = false,
+    this.estadoEdicion,
   });
   final RetoEditable? reto;
+
+  /// Bloqueos y permisos según el servidor (`estado_edicion_reto`).
+  final EstadoEdicionReto? estadoEdicion;
   final List<Candidato> candidatos;
   final List<Participante> participantes;
   final bool isLoading;
@@ -73,6 +77,8 @@ class RetoGestionState {
     bool limpiarError = false,
     bool limpiarCandidatos = false,
     bool limpiarParticipantes = false,
+    bool limpiarEstado = false,
+    EstadoEdicionReto? estadoEdicion,
   }) =>
       RetoGestionState(
         reto: reto ?? this.reto,
@@ -105,6 +111,9 @@ class RetoGestionState {
         esRedParticipantes: limpiarParticipantes
             ? false
             : (esRedParticipantes ?? this.esRedParticipantes),
+        estadoEdicion: limpiarEstado
+            ? null
+            : (estadoEdicion ?? this.estadoEdicion),
       );
 }
 
@@ -159,7 +168,21 @@ class RetoGestionController extends StateNotifier<RetoGestionState> {
       cargarResumen(silenciosa: silenciosa),
       cargarCandidatos(silenciosa: silenciosa),
       cargarParticipantes(silenciosa: silenciosa),
+      cargarEstadoEdicion(),
     ]);
+  }
+
+  /// Bloqueos y permisos del reto. Si la función no está aplicada todavía,
+  /// no rompe la carga: simplemente no hay estado y la UI usa sus reglas
+  /// locales (y el servidor decide en cada acción).
+  Future<void> cargarEstadoEdicion() async {
+    try {
+      final estado = await _repo.estadoEdicionReto(_retoId);
+      if (_dispuesto) return;
+      state = state.copyWith(estadoEdicion: estado, limpiarEstado: true);
+    } catch (e, st) {
+      debugPrint('[reto-gestion] estado_edicion_reto FALLÓ: $e\n$st');
+    }
   }
 
   Future<void> cargarResumen({bool silenciosa = false}) async {

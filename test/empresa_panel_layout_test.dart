@@ -46,10 +46,12 @@ class _ControladorConDatos extends EmpresaRetosController {
   Future<void> cargar({bool silenciosa = false}) async {}
 
   @override
-  Future<String?> cerrar(String retoId) async => null;
+  Future<ResultadoAccionReto> cerrar(String retoId) async =>
+      const ResultadoAccionReto.ok();
 
   @override
-  Future<String?> eliminar(String retoId) async => null;
+  Future<ResultadoAccionReto> eliminar(String retoId) async =>
+      const ResultadoAccionReto.ok();
 }
 
 void main() {

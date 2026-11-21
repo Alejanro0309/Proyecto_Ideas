@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +12,7 @@ import '../../../utils/fecha_es.dart';
 import '../widgets/rumbo_button.dart';
 import '../widgets/rumbo_card.dart';
 import '../widgets/rumbo_chips.dart';
+import 'widgets/reto_acciones.dart';
 import '../../core/realtime/realtime_sync.dart';
 import '../../core/theme/breakpoints.dart';
 
@@ -23,6 +26,10 @@ class EmpresaRetosScreen extends ConsumerStatefulWidget {
 
 class _EmpresaRetosScreenState extends ConsumerState<EmpresaRetosScreen> {
   String _filtro = 'todos';
+
+  /// Retos que acaban de eliminarse: se colapsan con animación antes de
+  /// desaparecer de la lista.
+  final Set<String> _eliminandose = {};
 
   static const _filtros = [
     'todos',
@@ -147,7 +154,11 @@ class _EmpresaRetosScreenState extends ConsumerState<EmpresaRetosScreen> {
                       for (final reto in retos)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 16),
-                          child: _RetoEmpresaCard(reto: reto),
+                          child: _RetoEmpresaCard(
+                            reto: reto,
+                            colapsando: _eliminandose.contains(reto.id),
+                            onEliminada: _alEliminarReto,
+                          ),
                         ),
                   ],
                 ),
@@ -176,6 +187,15 @@ class _EmpresaRetosScreenState extends ConsumerState<EmpresaRetosScreen> {
   List<RetoEmpresa> _filtrar(List<RetoEmpresa> retos) =>
       retos.where((r) => _cumple(r, _filtro)).toList();
 
+  /// La tarjeta desaparece con animación al eliminarse.
+  void _alEliminarReto(String id) {
+    setState(() => _eliminandose.add(id));
+    Timer(const Duration(milliseconds: 320), () {
+      if (!mounted) return;
+      setState(() => _eliminandose.remove(id));
+    });
+  }
+
   static String _etiquetaFiltro(String f) => switch (f) {
         'borrador' => 'Borrador',
         'publicado' => 'Publicado',
@@ -186,13 +206,32 @@ class _EmpresaRetosScreenState extends ConsumerState<EmpresaRetosScreen> {
 }
 
 class _RetoEmpresaCard extends ConsumerWidget {
-  const _RetoEmpresaCard({required this.reto});
+  const _RetoEmpresaCard({
+    required this.reto,
+    required this.colapsando,
+    required this.onEliminada,
+  });
+
   final RetoEmpresa reto;
+
+  /// true cuando se está colapsando tras eliminarse.
+  final bool colapsando;
+
+  final ValueChanged<String> onEliminada;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(empresaRetosControllerProvider.notifier);
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeInOut,
+      alignment: Alignment.topCenter,
+      child: colapsando
+          ? const SizedBox(width: double.infinity)
+          : _contenido(context, ref),
+    );
+  }
 
+  Widget _contenido(BuildContext context, WidgetRef ref) {
     return RumboCard(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -214,20 +253,7 @@ class _RetoEmpresaCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert),
-                onSelected: (accion) =>
-                    _alSeleccionar(context, controller, accion),
-                itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'editar', child: Text('Editar')),
-                  const PopupMenuItem(value: 'cerrar', child: Text('Cerrar')),
-                  PopupMenuItem(
-                    value: 'eliminar',
-                    enabled: !reto.tieneActividad,
-                    child: const Text('Eliminar'),
-                  ),
-                ],
-              ),
+              _BotonMenuReto(reto: reto, onEliminada: onEliminada),
             ],
           ),
           const SizedBox(height: 8),
@@ -300,69 +326,6 @@ class _RetoEmpresaCard extends ConsumerWidget {
     );
   }
 
-  Future<void> _alSeleccionar(
-    BuildContext context,
-    EmpresaRetosController controller,
-    String accion,
-  ) async {
-    switch (accion) {
-      case 'editar':
-        context.go('/empresa/retos/${reto.id}/editar');
-      case 'cerrar':
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (d) => AlertDialog(
-            title: const Text('¿Cerrar este reto?'),
-            content: const Text(
-              'Dejará de recibir postulaciones. Los estudiantes que ya trabajan en '
-              'él podrán terminar.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(d, false),
-                child: const Text('Cancelar'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(d, true),
-                child: const Text('Cerrar'),
-              ),
-            ],
-          ),
-        );
-        if (ok != true) return;
-        final error = await controller.cerrar(reto.id);
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error ?? 'Reto cerrado')),
-        );
-      case 'eliminar':
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (d) => AlertDialog(
-            title: const Text('¿Eliminar este reto?'),
-            content: const Text('Esta acción no se puede deshacer.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(d, false),
-                child: const Text('Cancelar'),
-              ),
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-                onPressed: () => Navigator.pop(d, true),
-                child: const Text('Eliminar'),
-              ),
-            ],
-          ),
-        );
-        if (ok != true) return;
-        final error = await controller.eliminar(reto.id);
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error ?? 'Reto eliminado')),
-        );
-    }
-  }
-
   /// Chips de situación del reto. Solo miran los contadores reales, nunca
   /// `cuposCompletos`.
   List<Widget> _avisosReto(RetoEmpresa r) {
@@ -392,6 +355,117 @@ class _RetoEmpresaCard extends ConsumerWidget {
       ));
     }
     return chips;
+  }
+}
+
+/// Botón de 3 puntos de la tarjeta.
+///
+/// Pide `estado_edicion_reto` ANTES de mostrar el menú: así "Cerrar" y
+/// "Editar" se ocultan si el reto ya está cerrado y "Eliminar" siempre está
+/// disponible (en rojo). El menú es blanco con borde fino y sombra suave.
+class _BotonMenuReto extends ConsumerWidget {
+  const _BotonMenuReto({required this.reto, required this.onEliminada});
+
+  final RetoEmpresa reto;
+  final ValueChanged<String> onEliminada;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Builder(
+      builder: (botonContext) => IconButton(
+        icon: const Icon(Icons.more_vert),
+        tooltip: 'Acciones del reto',
+        onPressed: () => _abrir(context, ref, botonContext),
+      ),
+    );
+  }
+
+  Future<void> _abrir(
+    BuildContext context,
+    WidgetRef ref,
+    BuildContext botonContext,
+  ) async {
+    final estado = await _pedirEstado(ref);
+    if (!botonContext.mounted) return;
+
+    final cerrado = reto.estadoVisible == EstadoVisibleReto.cerrado ||
+        (estado?.cerradoOCompletado ?? false);
+
+    const estilo = EstiloMenuReto();
+    final accion = await showMenu<String>(
+      context: botonContext,
+      position: _posicion(botonContext),
+      color: estilo.color,
+      shadowColor: estilo.shadowColor,
+      surfaceTintColor: estilo.surfaceTintColor,
+      elevation: estilo.elevation,
+      shape: estilo.shape,
+      menuPadding: estilo.menuPadding,
+      items: [
+        if (!cerrado && (estado?.puedeEditar ?? true))
+          PopupMenuItem(
+            value: 'editar',
+            child: Text('Editar', style: textoMenuReto()),
+          ),
+        if (!cerrado && (estado?.puedeCerrar ?? true))
+          PopupMenuItem(
+            value: 'cerrar',
+            child: Text('Cerrar', style: textoMenuReto()),
+          ),
+        // "Eliminar" siempre se puede tocar: el servidor decide si procede.
+        PopupMenuItem(
+          value: 'eliminar',
+          child: Text('Eliminar', style: textoMenuEliminar()),
+        ),
+      ],
+    );
+
+    if (accion == null || !context.mounted) return;
+
+    switch (accion) {
+      case 'editar':
+        context.go('/empresa/retos/${reto.id}/editar');
+      case 'cerrar':
+        await cerrarRetoAccion(context, ref, reto.id);
+      case 'eliminar':
+        final borrada = await eliminarRetoAccion(
+          context,
+          ref,
+          reto.id,
+          postulacionesSinAceptar: reto.candidatosPendientes,
+          puedeEliminarLocal: !reto.tieneActividad,
+        );
+        if (borrada) onEliminada(reto.id);
+    }
+  }
+
+  Future<EstadoEdicionReto?> _pedirEstado(WidgetRef ref) async {
+    try {
+      return await ref
+          .read(empresaRetosControllerProvider.notifier)
+          .estadoEdicion(reto.id);
+    } catch (e, st) {
+      debugPrint('[mis-retos] estado_edicion_reto FALLÓ: $e\n$st');
+      return null;
+    }
+  }
+
+  RelativeRect _posicion(BuildContext context) {
+    final box = context.findRenderObject() as RenderBox?;
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (box == null || overlay == null) {
+      return const RelativeRect.fromLTRB(0, 0, 0, 0);
+    }
+    final origen = box.localToGlobal(Offset.zero, ancestor: overlay);
+    return RelativeRect.fromRect(
+      Rect.fromLTWH(
+        origen.dx,
+        origen.dy + box.size.height,
+        box.size.width,
+        box.size.height,
+      ),
+      Offset.zero & overlay.size,
+    );
   }
 }
 
