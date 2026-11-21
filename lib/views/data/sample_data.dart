@@ -4,6 +4,7 @@
 /// vencidos (hallazgo 3 de `00_sistema_de_diseno.md`).
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../controllers/providers.dart';
@@ -158,6 +159,7 @@ final List<Notificacion> kNotificaciones = <Notificacion>[
         'Limpieza y análisis de ventas en Excel encaja con tus habilidades.',
     fecha: _ahora,
     leida: false,
+    tipo: TipoNotificacion.retosNuevos,
   ),
   Notificacion(
     id: 'not-2',
@@ -165,6 +167,7 @@ final List<Notificacion> kNotificaciones = <Notificacion>[
     cuerpo: 'La agencia revisará tu landing page en las próximas 48 horas.',
     fecha: _haceDias(2),
     leida: false,
+    tipo: TipoNotificacion.misRetos,
   ),
   Notificacion(
     id: 'not-3',
@@ -172,6 +175,7 @@ final List<Notificacion> kNotificaciones = <Notificacion>[
     cuerpo: 'Identidad visual con Canva fue marcada como completada.',
     fecha: _haceDias(5),
     leida: true,
+    tipo: TipoNotificacion.logros,
   ),
 ];
 
@@ -307,10 +311,18 @@ int _porcentajePerfil(StudentProfile profile) {
   return puntos.clamp(0, 100);
 }
 
+/// Notificaciones del estudiante.
+///
+/// NO hay datos de ejemplo en producción: los datos escritos a mano
+/// (`kNotificaciones`) son solo para modo debug, para poder desarrollar la
+/// pantalla. En producción el provider devuelve vacío hasta que exista el
+/// sistema real de notificaciones (TODO(backend): pendiente del SQL).
 final notificacionesProvider = FutureProvider.autoDispose<List<Notificacion>>((ref) async {
   ref.watch(authUserIdProvider); // Se reconstruye al cambiar de cuenta.
-  // TODO(backend): no hay tabla de notificaciones todavía.
-  return kNotificaciones;
+  if (kDebugMode) {
+    return kNotificaciones;
+  }
+  return const [];
 });
 
 final logrosProvider = FutureProvider.autoDispose<List<Logro>>((ref) async {

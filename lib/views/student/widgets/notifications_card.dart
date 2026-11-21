@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../models/rumbo_models.dart';
@@ -61,11 +63,21 @@ class NotificationsCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () {},
+                onPressed: () => context.go('/notificaciones'),
                 child: const Text('Ver todas'),
               ),
             ),
           ],
+          // En modo debug hay datos de ejemplo: se puede abrir la página aunque
+          // esté "vacía" en producción.
+          if (notificaciones.isEmpty && kDebugMode)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => context.go('/notificaciones'),
+                child: const Text('Ver todas'),
+              ),
+            ),
         ],
       ),
     );

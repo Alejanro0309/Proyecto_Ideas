@@ -13,8 +13,11 @@ import '../../widgets/adaptive_nav.dart';
 /// como activa (detalle_reto_fullstack.md, 2.2) y el botón rojizo de cerrar
 /// sesión con confirmación.
 class RetosLayout extends ConsumerWidget {
-  const RetosLayout({super.key, required this.child});
+  const RetosLayout({super.key, required this.child, this.currentIndex = 1});
   final Widget child;
+
+  /// Pestaña que aparece marcada como activa en la barra.
+  final int currentIndex;
 
   static const _destinations = [
     AdaptiveNavDestination(
@@ -60,7 +63,7 @@ class RetosLayout extends ConsumerWidget {
               child: AdaptiveNav(
                 destinations: _destinations,
                 // "Retos" es el segundo destino: índice 1.
-                currentIndex: 1,
+                currentIndex: currentIndex,
                 onDestinationSelected: ir,
               ),
             ),
@@ -70,7 +73,7 @@ class RetosLayout extends ConsumerWidget {
       bottomNavigationBar: esCompacto
           ? NavInferior(
               destinations: _destinations,
-              currentIndex: 1,
+              currentIndex: currentIndex,
               onDestinationSelected: ir,
             )
           : null,

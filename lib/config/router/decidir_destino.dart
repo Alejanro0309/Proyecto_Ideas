@@ -117,6 +117,7 @@ bool _esRutaDeEstudiante(String u) =>
     u == AppRoutes.retos ||
     u.startsWith('${AppRoutes.retos}/') ||
     u == AppRoutes.curriculum ||
+    u == AppRoutes.notificaciones ||
     u == AppRoutes.escanearQr ||
     u == AppRoutes.profile ||
     u == AppRoutes.home;

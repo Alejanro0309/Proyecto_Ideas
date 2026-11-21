@@ -109,6 +109,9 @@ class Logro {
       );
 }
 
+/// Tipo de notificación. Sirve para los filtros y para saber a dónde lleva.
+enum TipoNotificacion { retosNuevos, misRetos, logros }
+
 /// Modelo de vista de una notificación.
 @immutable
 class Notificacion {
@@ -118,12 +121,18 @@ class Notificacion {
     required this.cuerpo,
     required this.fecha,
     this.leida = false,
+    this.tipo = TipoNotificacion.retosNuevos,
+    this.retoId,
   });
   final String id;
   final String titulo;
   final String cuerpo;
   final DateTime fecha;
   final bool leida;
+  final TipoNotificacion tipo;
+
+  /// Reto relacionado (si lo hay): para abrir su detalle al tocar.
+  final String? retoId;
 }
 
 /// Estado de un reto activo del estudiante.

@@ -21,6 +21,9 @@ abstract class AppRoutes {
   static const String curriculum = '/curriculum';
   static const String revisiones = '/revisiones';
 
+  /// Todas las notificaciones del estudiante.
+  static const String notificaciones = '/notificaciones';
+
   // "Completa tu perfil": después del carnet y antes del panel.
   static const String completarPerfil = '/completar-perfil';
 

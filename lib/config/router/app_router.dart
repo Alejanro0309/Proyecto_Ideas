@@ -21,6 +21,7 @@ import '../../views/screens/home/home_screen.dart';
 import '../../views/screens/profile/profile_screen.dart';
 import '../../views/screens/scanner/scan_result_screen.dart';
 import '../../views/perfil/completar_perfil_screen.dart';
+import '../../views/student/notificaciones_screen.dart';
 import '../../views/student/student_shell_screen.dart';
 
 /// Nombres de rutas para navegación type-safe.
@@ -101,6 +102,12 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.revisiones,
       builder: (context, state) => const RevisionesScreen(),
+    ),
+    // Todas las notificaciones del estudiante, con la barra de navegación.
+    GoRoute(
+      path: AppRoutes.notificaciones,
+      builder: (context, state) =>
+          const RetosLayout(child: NotificacionesScreen(), currentIndex: 0),
     ),
     // Pantallas de empresa: todas dentro del shell con la barra de navegación.
     GoRoute(
