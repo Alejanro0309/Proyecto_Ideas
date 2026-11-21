@@ -106,16 +106,23 @@ class _EmpresaLogoViewState extends State<EmpresaLogoView> {
     super.dispose();
   }
 
+  /// Registra el fallo y deja el reintento para DESPUÉS del build.
+  ///
+  /// ANTES: cuando ya no quedaban reintentos llamaba a `setState` aquí, y como
+  /// `errorBuilder` se ejecuta DURANTE el build, en debug lanzaba
+  /// "setState() or markNeedsBuild() called during build" y en release (sin
+  /// asserts) se convertía en un bucle infinito de reconstrucciones: la pestaña
+  /// se quedaba pegada y Chrome sacaba "Página sin respuesta". Por eso solo
+  /// pasaba en Netlify (release) y no en debug.
   void _alFallar() {
     if (_intento >= 2) {
-      // Dos reintentos fallidos: se queda el placeholder.
-      if (mounted) setState(() => _cargada = false);
+      // Sin reintentos: el placeholder ya se ve; no hace falta repintar.
       return;
     }
+    if (_temporizador?.isActive ?? false) return; // un solo reintento a la vez
     final espera =
         _intento == 0 ? const Duration(seconds: 2) : const Duration(seconds: 6);
     _intento++;
-    _temporizador?.cancel();
     _temporizador = Timer(espera, () {
       if (!mounted) return;
       // Cambiar la Key reinicia el Image y reintenta la descarga.
