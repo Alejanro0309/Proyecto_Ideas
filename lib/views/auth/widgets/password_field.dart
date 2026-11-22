@@ -5,20 +5,26 @@ import 'package:flutter/services.dart';
 
 /// Campo de contraseña con el "ojito" para mostrar/ocultar.
 ///
-/// Era un fallo recurrente: el `IconButton` del ojito robaba el foco del campo
-/// y, en web, al alternar `obscureText` el elemento de entrada se reconstruye y
-/// el campo quedaba sin foco (no se podía seguir escribiendo ni borrar).
+/// Fallo recurrente: al alternar `obscureText` el elemento de entrada se
+/// reconstruye (en web cambia el `<input>` del DOM; en Android se reconfigura
+/// la conexión de texto) y el campo se quedaba sin foco: no se podía seguir
+/// escribiendo ni borrar.
 ///
-/// Corrección:
+/// Reglas:
 /// - El `FocusNode` se crea en `initState` y se libera en `dispose`; el
-///   controlador lo pasa el padre (nunca se crea en `build`).
-/// - El ojito vive en un `ExcludeFocus`, así que al pulsarlo NO roba el foco.
-/// - Al alternar se conserva texto y cursor y se devuelve el foco en el
-///   siguiente frame (`addPostFrameCallback` + `requestFocus`).
+///   controlador lo pasa el padre (nunca se crean en `build`).
+/// - El ojito vive en un `ExcludeFocus`: al pulsarlo NO roba el foco.
+/// - Al alternar se conservan texto y cursor y se devuelve el foco en el
+///   siguiente frame (`addPostFrameCallback` + `requestFocus`) y se reintenta
+///   a los 60 ms, porque el motor puede reconstruir el `<input>` después de ese
+///   frame y soltar el foco otra vez.
 /// - `enableSuggestions`/`autocorrect` desactivados y
-///   `TextInputType.visiblePassword`, para que el navegador no reescriba el
-///   valor al alternar.
-/// - Longitud limitada (72) y sin validaciones costosas por pulsación.
+///   `TextInputType.visiblePassword`.
+/// - NO se limita la longitud con `inputFormatters`: un
+///   `LengthLimitingTextInputFormatter` RECHAZA teclas (al escribir de más) y,
+///   en Android, con el compositor del teclado (Gboard), deja el campo
+///   desincronizado y pegado. La longitud máxima se valida al enviar
+///   (`Validators.password`).
 class PasswordField extends StatefulWidget {
   const PasswordField({
     super.key,
@@ -29,7 +35,6 @@ class PasswordField extends StatefulWidget {
     this.textInputAction,
     this.onFieldSubmitted,
     this.autofillHints,
-    this.maxLength = 72,
   });
 
   final TextEditingController controller;
@@ -42,7 +47,6 @@ class PasswordField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onFieldSubmitted;
   final Iterable<String>? autofillHints;
-  final int maxLength;
 
   @override
   State<PasswordField> createState() => _PasswordFieldState();
@@ -53,8 +57,8 @@ class _PasswordFieldState extends State<PasswordField> {
   late final bool _focusNodePropio;
   bool _obscure = true;
 
-  /// Reintento de enfoque para web (el motor puede reconstruir el <input>
-  /// después del primer frame).
+  /// Reintento de enfoque: el motor puede reconstruir el `<input>` después del
+  /// primer frame.
   Timer? _enfoqueTimer;
 
   @override
@@ -90,10 +94,10 @@ class _PasswordFieldState extends State<PasswordField> {
       widget.controller.selection = seleccion;
     }
 
-    // En web, al cambiar `obscureText` el input se reconstruye y pierde el foco
-    // y el cursor. Se restauran en el siguiente frame…
+    // Al cambiar `obscureText` el input se reconstruye y pierde el foco y el
+    // cursor. Se restauran en el siguiente frame…
     WidgetsBinding.instance.addPostFrameCallback((_) => restaurar());
-    // …y se reintenta un poco después: el motor puede recrear el <input> tras
+    // …y se reintenta un poco después: el motor puede recrear el `<input>` tras
     // ese frame y volver a soltar el foco.
     _enfoqueTimer?.cancel();
     _enfoqueTimer = Timer(const Duration(milliseconds: 60), restaurar);
@@ -111,9 +115,6 @@ class _PasswordFieldState extends State<PasswordField> {
       keyboardType: TextInputType.visiblePassword,
       textInputAction: widget.textInputAction,
       autofillHints: widget.autofillHints,
-      inputFormatters: [
-        LengthLimitingTextInputFormatter(widget.maxLength),
-      ],
       validator: widget.validator,
       onFieldSubmitted: widget.onFieldSubmitted,
       decoration: InputDecoration(

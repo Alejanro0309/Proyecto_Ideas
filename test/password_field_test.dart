@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unimet_app/utils/validators.dart';
 import 'package:unimet_app/views/auth/widgets/password_field.dart';
 
 void main() {
@@ -70,14 +71,14 @@ void main() {
     await tester.pump();
     await tester.enterText(find.byType(TextFormField), 'x' * 100);
     await tester.pump();
-    // El limitador deja 72 caracteres.
-    expect(controller.text, 'x' * 72);
+    // Ya no hay limitador de entrada: entran los 100.
+    expect(controller.text, 'x' * 100);
 
     for (var i = 0; i < 10; i++) {
       await tester.tap(find.byType(IconButton));
       await tester.pump();
       expect(nodo.hasFocus, isTrue, reason: 'Tras el ojito ${i + 1}');
-      expect(controller.text, 'x' * 72, reason: 'Tras el ojito ${i + 1}');
+      expect(controller.text, 'x' * 100, reason: 'Tras el ojito ${i + 1}');
     }
 
     // El campo sigue escribiendo.
@@ -86,7 +87,8 @@ void main() {
     expect(controller.text, 'abc');
   });
 
-  testWidgets('La longitud maxima es 72 caracteres', (tester) async {
+  testWidgets('El campo no rechaza teclas: se escribe de más y se valida al enviar',
+      (tester) async {
     final controller = TextEditingController();
     addTearDown(controller.dispose);
 
@@ -104,7 +106,11 @@ void main() {
     await tester.enterText(find.byType(TextFormField), 'y' * 200);
     await tester.pump();
 
-    expect(controller.text.length, 72);
+    // Antes un LengthLimitingTextInputFormatter lo truncaba a 72 y en Android
+    // dejaba el campo pegado. Ahora entra todo.
+    expect(controller.text.length, 200);
+    expect(Validators.password('y' * 200), 'Máximo 72 caracteres');
+    expect(Validators.password('Aa1aaaaa'), isNull);
   });
 
   testWidgets('El ojito anuncia Mostrar/Ocultar contraseña', (tester) async {
@@ -151,8 +157,8 @@ void main() {
     await tester.pump();
     await tester.enterText(find.byType(TextFormField), 'A1b2C3d4E5f6' * 17);
     await tester.pump();
-    // El tope es 72 caracteres.
-    expect(controller.text.length, 72);
+    // Ya NO se limita la entrada: el campo acepta todo y se valida al enviar.
+    expect(controller.text.length, 204);
 
     // Cursor a mitad de texto.
     controller.selection = const TextSelection.collapsed(offset: 30);
@@ -162,7 +168,7 @@ void main() {
       await tester.tap(find.byType(IconButton));
       await tester.pump(const Duration(milliseconds: 80));
       expect(nodo.hasFocus, isTrue, reason: 'Foco perdido en el toque ${i + 1}');
-      expect(controller.text.length, 72,
+      expect(controller.text.length, 204,
           reason: 'Texto perdido en el toque ${i + 1}');
     }
     await tester.pumpAndSettle();
