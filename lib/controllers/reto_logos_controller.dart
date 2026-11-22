@@ -128,7 +128,19 @@ class RetoLogosController extends Notifier<RetoLogos> {
   static const int _tamanoLote = 100;
 
   Timer? _debounce;
+  Timer? _periodico;
   final List<String> _enCola = [];
+  bool _periodicoActivo = false;
+  bool _disposeRegistrado = false;
+
+  /// El temporizador de revalidación se activa UNA sola vez (la primera vez
+  /// que se piden logos), no en cada `build()`: antes se cancelaba y se creaba
+  /// un `Timer.periodic` nuevo en CADA reconstrucción del provider.
+  void _activarPeriodico() {
+    if (_periodicoActivo) return;
+    _periodicoActivo = true;
+    _periodico = Timer.periodic(kTtlSinLogo, (_) => revalidar());
+  }
 
   /// Se llama al cargar CADA página y al revalidar. Debounce de 300 ms para
   /// que una ráfaga de resultados sea una sola llamada a `logos_de_retos`.
@@ -138,6 +150,7 @@ class RetoLogosController extends Notifier<RetoLogos> {
       return;
     }
     PerfLog.tick('logo.asegurar');
+    _activarPeriodico();
     _enCola.addAll(retoIds.where((id) => id.isNotEmpty));
     _debounce?.cancel();
     _debounce = Timer(kDebounceLogos, _vaciarCola);
@@ -162,21 +175,18 @@ class RetoLogosController extends Notifier<RetoLogos> {
     state = state.conEmpresaActualizada(empresaId, version);
   }
 
-  Timer? _periodico;
-
   @override
   RetoLogos build() {
     _debounce?.cancel();
     _debounce = null;
-    ref.onDispose(() {
-      _debounce?.cancel();
-      _periodico?.cancel();
-      _enCola.clear();
-    });
-    // Revalidación periódica: un logo recién subido se ve como máximo a los
-    // ~2 minutos aunque el estudiante no toque nada.
-    _periodico?.cancel();
-    _periodico = Timer.periodic(kTtlSinLogo, (_) => revalidar());
+    if (!_disposeRegistrado) {
+      _disposeRegistrado = true;
+      ref.onDispose(() {
+        _debounce?.cancel();
+        _periodico?.cancel();
+        _enCola.clear();
+      });
+    }
     return const RetoLogos();
   }
 
