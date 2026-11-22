@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -50,6 +52,9 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
   bool _mostrarErroresPreguntas = false;
   int _versionPreguntas = 0;
 
+  /// Foto de los valores al cargar (o al guardar), para detectar cambios.
+  Map<String, dynamic> _original = const {};
+
   @override
   void dispose() {
     _tituloCtrl.dispose();
@@ -79,13 +84,68 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
       _retoEstado = reto.estado;
       _cargado = true;
       _versionPreguntas++;
+      _original = _snapshot();
     });
+  }
+
+  /// Foto de los valores del formulario, para saber si hay cambios sin
+  /// guardar. Se compara en JSON con `_original`.
+  Map<String, dynamic> _snapshot() => <String, dynamic>{
+        'titulo': _tituloCtrl.text,
+        'descripcion': _descCtrl.text,
+        'pago': _pagoCtrl.text,
+        'area': _areaSlug,
+        'habilidades': List<String>.from(_habilidades),
+        'entregables': List<String>.from(_entregables),
+        'duracion': _duracion,
+        'cupos': _cupos,
+        'fecha': _fechaLimite.toIso8601String(),
+        'preguntas': [
+          for (final p in _preguntas)
+            <String, dynamic>{
+              'tipo': p.tipo.codigo,
+              'enunciado': p.enunciado,
+              'opciones': List<String>.from(p.opciones),
+              'correcta': p.correcta,
+            },
+        ],
+      };
+
+  /// ¿Hay cambios sin guardar? Se compara la foto en JSON (así las listas y
+  /// los mapas anidados se comparan de verdad, cosa que `mapEquals` no hace).
+  bool get _sucio => jsonEncode(_snapshot()) != jsonEncode(_original);
+
+  /// "Volver a mis retos": si hay cambios sin guardar, pide confirmación.
+  Future<void> _salir() async {
+    if (!_sucio) {
+      if (mounted) context.go('/empresa/retos');
+      return;
+    }
+    final salir = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('¿Salir sin guardar?'),
+        content: const Text('Se perderán los cambios que no guardaste.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Seguir editando'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Salir'),
+          ),
+        ],
+      ),
+    );
+    if (salir == true && mounted) context.go('/empresa/retos');
   }
 
   @override
   void initState() {
     super.initState();
     _preguntas = _preguntasVacias();
+    _original = _snapshot();
     // Cargar en initState modificaba el provider DURANTE el build y Riverpod
     // lo rechazaba: el formulario de edición se quedaba con los valores por
     // defecto (vacíos). Se carga después del primer frame.
@@ -343,7 +403,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                     children: [
                       Flexible(
                         child: TextButton.icon(
-                          onPressed: () => context.go('/empresa/retos'),
+                          onPressed: _salir,
                           icon: const Icon(Icons.arrow_back_rounded, size: 18),
                           label: const Text('Volver a mis retos'),
                           style: TextButton.styleFrom(

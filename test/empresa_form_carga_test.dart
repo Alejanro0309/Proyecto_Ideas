@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:unimet_app/controllers/providers.dart';
 import 'package:unimet_app/models/pregunta_reto.dart';
 import 'package:unimet_app/models/reto.dart';
@@ -40,7 +41,7 @@ class _RepoFalso implements RetosRepository {
         puedeEliminar: true,
         puedeCerrar: true,
         puedeEditar: true,
-        camposBasicosBloqueados: true,
+        camposBasicosBloqueados: reto?.estado != 'borrador',
         entregablesBloqueados: false,
         preguntasBloqueadas: false,
         habilidadesBloqueadas: false,
@@ -55,7 +56,7 @@ class _RepoFalso implements RetosRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-RetoEditable _reto() => RetoEditable(
+RetoEditable _reto({String estado = 'publicado'}) => RetoEditable(
       id: 'r1',
       titulo: 'Analisis de ventas en Excel',
       descripcion: 'Limpiar la planilla.',
@@ -65,7 +66,7 @@ RetoEditable _reto() => RetoEditable(
       duracionDias: 7,
       presupuestoUsd: 100,
       fechaLimite: DateTime.utc(2026, 12, 30),
-      estado: 'publicado',
+      estado: estado,
       cupos: 2,
       habilidades: const ['excel'],
       preguntas: const [],
@@ -77,10 +78,26 @@ Future<void> _bombear(WidgetTester tester, RetosRepository repo) async {
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
+  final router = GoRouter(
+    initialLocation: '/empresa/retos/r1/editar',
+    routes: [
+      GoRoute(
+        path: '/empresa/retos/:id/editar',
+        builder: (context, state) => Scaffold(
+          body: EmpresaFormScreen(retoId: state.pathParameters['id']),
+        ),
+      ),
+      GoRoute(
+        path: '/empresa/retos',
+        builder: (context, state) => const Scaffold(body: Text('MIS RETOS')),
+      ),
+    ],
+  );
+
   await tester.pumpWidget(
     ProviderScope(
       overrides: [retosRepositoryProvider.overrideWithValue(repo)],
-      child: const MaterialApp(home: EmpresaFormScreen(retoId: 'r1')),
+      child: MaterialApp.router(routerConfig: router),
     ),
   );
   await tester.pumpAndSettle(const Duration(seconds: 1));
@@ -95,6 +112,65 @@ void main() {
     expect(find.text('Limpiar la planilla.'), findsOneWidget);
     expect(find.text('Planilla limpia'), findsWidgets);
     expect(find.text('Sin título'), findsNothing);
+  });
+
+  testWidgets('Borrador: todo cargado y editable', (tester) async {
+    await _bombear(tester, _RepoFalso(reto: _reto(estado: 'borrador')));
+
+    expect(find.text('Analisis de ventas en Excel'), findsOneWidget);
+    expect(find.text('No se puede cambiar después de publicar'), findsNothing);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Analisis de ventas en Excel'),
+      'Otro titulo',
+    );
+    await tester.pump();
+    expect(find.text('Otro titulo'), findsOneWidget);
+  });
+
+  testWidgets('F5: al recargar la edición los datos cargan de nuevo',
+      (tester) async {
+    await _bombear(tester, _RepoFalso(reto: _reto()));
+    expect(find.text('Analisis de ventas en Excel'), findsOneWidget);
+
+    // "F5": un árbol nuevo, con los providers nuevos.
+    await tester.pumpWidget(const SizedBox());
+    await _bombear(tester, _RepoFalso(reto: _reto()));
+    expect(find.text('Analisis de ventas en Excel'), findsOneWidget);
+  });
+
+  testWidgets('Volver con cambios sin guardar pide confirmación',
+      (tester) async {
+    await _bombear(tester, _RepoFalso(reto: _reto()));
+
+    // En un reto publicado el título está bloqueado: se cambia la descripción,
+    // que sí es editable.
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Limpiar la planilla.'),
+      'Descripcion cambiada',
+    );
+    await tester.pump();
+
+    await tester.ensureVisible(find.text('Volver a mis retos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Volver a mis retos'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('¿Salir sin guardar?'), findsOneWidget);
+    await tester.tap(find.text('Seguir editando'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Salir sin guardar?'), findsNothing);
+  });
+
+  testWidgets('Volver sin cambios no pide confirmación', (tester) async {
+    await _bombear(tester, _RepoFalso(reto: _reto()));
+
+    await tester.ensureVisible(find.text('Volver a mis retos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Volver a mis retos'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('MIS RETOS'), findsOneWidget);
   });
 
   testWidgets('Si la carga falla: error con Reintentar y NO el formulario vacío',
