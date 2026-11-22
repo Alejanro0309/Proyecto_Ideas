@@ -111,13 +111,15 @@ class _PasswordFieldState extends State<PasswordField> {
       );
     }
 
-    // 2) Cambiar el estado. La key distinta hace que el campo (y su conexión
-    //    de entrada) se recrea entero con el tipo correcto.
+    // 2) Cambiar el estado.
     setState(() => _obscure = !_obscure);
     if (!teniaFoco) return;
 
-    // 3) Devolver el foco. Solo si el texto sigue igual: si el usuario ya
-    //    escribió o borró, no se toca su selección.
+    // 3) Devolver el foco y el cursor. Solo si el texto sigue igual: si el
+    //    usuario ya escribió o borró, no se toca su selección.
+    //    NO se quita el foco antes de alternar (probado: deja una ventana de
+    //    ~90 ms sin foco en la que se pierden teclas y los tests de foco
+    //    fallan).
     void restaurar() {
       if (!mounted) return;
       if (widget.controller.text != texto) return;
