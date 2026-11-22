@@ -1,0 +1,112 @@
+# CAUSA_REAL: el campo de contraseña se bloquea
+
+Fecha: 2026-11-21 · App: `unimet_app` (Flutter web + Android) · Solo frontend.
+
+## Resumen
+
+Hubo **dos** causas, y la segunda es la que lo "reintrodujo":
+
+1. **El login y el registro no usaban el campo de contraseña arreglado.**
+   El arreglo original (commit `c3c2b14`) creó `PasswordField` y lo aplicó
+   solo a `auth_card.dart`. `login_screen.dart` y `register_screen.dart` se
+   quedaron con su **propia copia** hecha a mano: un `TextFormField` con
+   `obscureText` y un `IconButton` plano cuyo `onPressed` hacía `setState` en el
+   padre, sin `ExcludeFocus` y sin restaurar el foco. Al alternar `obscureText`
+   el motor reconstruye el elemento de entrada (en web el `<input>` del DOM; en
+   Android se reconfigura la conexión de texto) y el campo perdía el foco: la
+   página respondía pero el campo ya no recibía teclas.
+
+2. **El limitador de longitud rechazaba teclas.** `PasswordField` llevaba
+   `LengthLimitingTextInputFormatter(72)`. Al escribir de más, la tecla se
+   descarta en Flutter pero el teclado/ navegador ya la había aceptado; en
+   Android, con el compositor (Gboard), la región de composición queda fuera
+   del texto y el campo se queda "pegado" (no borra, no responde). Era la
+   recomendación anterior de "máximo 72" y fue la que lo rompió.
+
+## Evidencia
+
+### Historial (PASO A)
+
+```
+git log -S "PasswordField"
+  a8a27bc  Fase 3: _headers ...
+  3a4d794  Fase 2 (B): login y registro usan el mismo PasswordField ...
+  c3c2b14  se areglo los problemas de la pagina empresa   <- lo introdujo
+```
+
+- `c3c2b14` creó `password_field.dart` y tocó `auth_card.dart`; **no tocó**
+  `login_screen.dart` ni `register_screen.dart`.
+- `grep -rn "obscureText" lib` antes del arreglo: 3 copias propias
+  (login, registro ×2) + el `PasswordField`. Solo `auth_card.dart` usaba
+  `PasswordField`.
+- `git log -S "LengthLimitingTextInputFormatter"` → `c3c2b14`: el limitador se
+  metió con el widget y se quedó.
+
+### Reproducción (PASO B) — Chrome PC, build release
+
+Instrumentación temporal (solo longitudes, nunca la contraseña), comparando el
+controlador de Flutter con el `<input>` real del DOM:
+
+| Prueba | Resultado |
+|---|---|
+| P1: 10 chars + 10 toques al ojo + borrar | funciona (10 → 9 → 8 → 7) |
+| P2: 80 chars | Flutter 72, DOM 72 (sin desincronización en PC) |
+| P3: más del máximo + ojo + escribir | Flutter 72, DOM 72 |
+| carrera ojo + backspace inmediato (6 rondas) | 10 → 9 siempre, sin anomalía |
+
+**En Chrome de PC no se reprodujo el bloqueo.** El campo se comportó bien. Por
+eso la causa número 2 (limitador + compositor de Android) no se puede confirmar
+en PC: necesita un teclado con compositor (Gboard), que no existe en PC.
+
+Lo que sí se confirmó en PC: el foco y el texto se conservan con 20 toques, y
+el limitador truncaba a 72 (las 8 teclas de más se descartaban en silencio).
+
+### Lo que falló la vez anterior
+
+- El arreglo de `c3c2b14` se aplicó **en un solo sitio** (`auth_card`), y el
+  login/registro seguían con su copia propia: el arreglo nunca llegó a las
+  pantallas que más se usan.
+- El arreglo de `3a4d794` migró login/registro a `PasswordField` **pero mantuvo
+  el `LengthLimitingTextInputFormatter`**, que es el sospechoso principal del
+  "pegado" en Android.
+
+## Arreglo
+
+- `PasswordField` es el ÚNICO campo de contraseña: login, registro y
+  "Confirmar contraseña" lo usan. No queda ninguna copia propia.
+- Fuera el `LengthLimitingTextInputFormatter` y el parámetro `maxLength`. La
+  longitud máxima (72) se valida **al enviar** con
+  `Validators.longitudMaximaContrasena` → "Máximo 72 caracteres".
+- El ojo no roba el foco (`ExcludeFocus`) y al alternar se restauran foco y
+  cursor en el siguiente frame y a los 60 ms.
+- `enableSuggestions`/`autocorrect`/`enableIMEPersonalizedLearning` en falso y
+  `TextInputType.visiblePassword`.
+
+## Pruebas que evitan que vuelva
+
+1. `test/password_field_test.dart`: 200 caracteres y 20 toques al ojo (texto,
+   cursor y foco); 100 caracteres y 10 toques; el campo no rechaza teclas y
+   `Validators.password` rechaza más de 72; validador y medidor < 5 ms con
+   10/100/1000 caracteres.
+2. `test/no_limitador_contrasena_test.dart`: **falla** si alguien vuelve a
+   poner un `LengthLimitingTextInputFormatter` en `lib/`.
+3. `test/no_show_snackbar_directo_test.dart` (del trabajo anterior) sigue
+   prohibiendo `showSnackBar` directo.
+
+## Regla para que no se repita
+
+- **Un solo widget de contraseña.** Si aparece otro `TextFormField` con
+  `obscureText` en las vistas, el código está mal.
+- **Nunca limites la entrada de una contraseña con `inputFormatters`.**
+  Limitar = rechazar teclas = desincronización con el teclado. Se valida al
+  enviar.
+- Cualquier arreglo de un campo compartido se aplica a **todos** los sitios que
+  lo usan: antes de dar por bueno un fix, `grep -rn "obscureText" lib`.
+
+## Pendiente de confirmar en Android
+
+En Chrome de PC no se reproduce. Para cerrarlo en Android necesito que lo
+pruebes tú (o los pasos exactos): escribir de más y pulsar el ojo, y borrar con
+el campo enfocado, en Chrome Android y en el APK. Si sigue pegado, el siguiente
+candidato es no alternar `obscureText` en el mismo campo (S4/S5: dos campos con
+tipo estable).
