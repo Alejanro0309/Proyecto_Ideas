@@ -214,7 +214,10 @@ class _AuthCardState extends ConsumerState<AuthCard> {
         curve: Curves.easeOutCubic,
         child: Form(
           key: _formKey,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
+          // El error NO aparece en cada tecla: solo al enviar. Así la altura
+          // del campo nunca cambia en pleno tecleo (antes, al cruzar el mínimo
+          // de 8 caracteres con el ojo alternado, el campo se bloqueaba).
+          autovalidateMode: AutovalidateMode.disabled,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
@@ -414,6 +417,7 @@ class _AuthCardState extends ConsumerState<AuthCard> {
                       PasswordField(
                         controller: _confirmCtrl,
                         label: 'Confirmar contraseña',
+                        helperText: 'Debe coincidir con la contraseña',
                         textInputAction: TextInputAction.done,
                         autofillHints: const [AutofillHints.password],
                         validator: (v) => _validateConfirm(v),

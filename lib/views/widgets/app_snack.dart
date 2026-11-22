@@ -16,7 +16,7 @@ abstract final class AppSnackColors {
   static const exito = Color(0xFF15803D);
   static const error = Color(0xFFB91C1C);
   static const aviso = Color(0xFFB45309);
-  static const info = AppColors.navy900;
+  static const info = AppColors.infoText;
 }
 
 abstract final class AppSnack {

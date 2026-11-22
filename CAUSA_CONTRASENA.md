@@ -88,6 +88,68 @@ el limitador truncaba a 72 (las 8 teclas de más se descartaban en silencio).
 - `enableSuggestions`/`autocorrect`/`enableIMEPersonalizedLearning` en falso y
   `TextInputType.visiblePassword`.
 
+## Causa real de esta ronda (el error en pleno tecleo)
+
+`auth_card.dart:217` tenía:
+
+```dart
+child: Form(
+  key: _formKey,
+  autovalidateMode: AutovalidateMode.onUserInteraction,   // <-- AQUÍ
+  child: Column( ... ),
+)
+```
+
+El `Form` envuelve el campo de contraseña y está dentro de un `AnimatedSize`
+(200 ms). Con `onUserInteraction`, el error "Mínimo 8 caracteres" **aparece y
+desaparece en cada tecla**: al cruzar de 8 a 7, el `InputDecorator` agrega una
+línea de error, la altura del campo cambia y el `AnimatedSize` anima el tamaño
+de la tarjeta. Eso pasa justo cuando el ojo ya alternó `obscureText` (que
+reconstruye el input y reconfigura la conexión de texto): el campo está
+enfocado, redimensionándose y con la conexión recién rehecha.
+
+### Evidencia
+
+- Código: `auth_card.dart:217` (`onUserInteraction`) + `AnimatedSize` en la
+  misma tarjeta. `grep -rn AutovalidateMode lib` solo encuentra esa.
+- `flutter/lib/src/widgets/form.dart`: `FormFieldState.validate()` corre el
+  validador de un campo **aunque esté deshabilitado**, y `Form._validate` además
+  llama `SemanticsService.sendAnnouncement` si hay error (otro sospechoso).
+- Test de altura (`test/password_bloqueo_test.dart`): mide `TextField`,
+  `InputDecorator` y la posición de un texto debajo, con 9 y con 7 caracteres.
+  **En un campo aislado la altura no cambió ni antes del arreglo** (76.0 en los
+  dos casos): el bloqueo no se reproduce en PC. Lo que sí queda demostrado es
+  que el error sale en pleno tecleo.
+
+### Arreglo de esta ronda (S1 + S3)
+
+- `PasswordField` recibe un `helperText` FIJO ("Mínimo 8 caracteres"; para
+  "Confirmar contraseña", "Debe coincidir con la contraseña"). El helper ocupa
+  **el mismo lugar** que el error: la altura ya no depende del estado de la
+  validación.
+- `auth_card.dart`: `autovalidateMode: AutovalidateMode.disabled`. El error ya
+  no sale en cada tecla: solo al enviar (y ahí se pone rojo).
+- Se mantiene el foco y el cursor al alternar el ojo (S3), el `ExcludeFocus` del
+  ojito y la limpieza de la composición de Gboard.
+
+### Pruebas que evitan que vuelva
+
+- `test/password_bloqueo_test.dart`: la altura no cambia al cruzar los 8; y 20
+  rondas de escribir 9, ojo y borrar hasta 0 (texto, cursor y foco).
+- `test/password_field_test.dart`: 200 caracteres y 20 toques; 100 y 10 toques;
+  el campo no rechaza teclas; validador y medidor < 5 ms.
+- `test/no_limitador_contrasena_test.dart`: falla si alguien vuelve a poner un
+  `LengthLimitingTextInputFormatter`.
+- `test/no_error_dinamico_contrasena_test.dart`: falla si alguien vuelve a
+  poner `AutovalidateMode.onUserInteraction` en el formulario de autenticación.
+
+### Pendiente de confirmar en tu teléfono
+
+Los pasos exactos (T1) no se reproducen en Chrome de PC. Falta probarlos en
+Chrome de Android y en el APK. Si sigue, el siguiente sospechoso es el anuncio de
+semántica (`Form._validate` -> `SemanticsService.sendAnnouncement`) y el
+`AnimatedSize` de la tarjeta.
+
 ### Lo que NO funciona (probado)
 
 Cambiar la `key` del `TextFormField` al alternar (para recrear la conexión de

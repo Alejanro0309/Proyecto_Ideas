@@ -38,6 +38,7 @@ class PasswordField extends StatefulWidget {
     this.textInputAction,
     this.onFieldSubmitted,
     this.autofillHints,
+    this.helperText = 'Mínimo 8 caracteres',
   });
 
   final TextEditingController controller;
@@ -50,6 +51,12 @@ class PasswordField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onFieldSubmitted;
   final Iterable<String>? autofillHints;
+
+  /// Ayuda FIJA debajo del campo. Ocupa el mismo lugar que el error, así que
+  /// la altura NUNCA cambia cuando la validación pasa de válida a inválida
+  /// (antes el error aparecía en pleno tecleo, cambiaba la altura y el campo se
+  /// bloqueaba al estar enfocado y con el ojo alternado).
+  final String? helperText;
 
   @override
   State<PasswordField> createState() => _PasswordFieldState();
@@ -148,6 +155,8 @@ class _PasswordFieldState extends State<PasswordField> {
       onFieldSubmitted: widget.onFieldSubmitted,
       decoration: InputDecoration(
         labelText: widget.label,
+        // El helper ocupa el espacio del error: la altura no cambia nunca.
+        helperText: widget.helperText,
         prefixIcon: const Icon(Icons.lock_outline),
         suffixIcon: Semantics(
           label: _obscure ? 'Mostrar contraseña' : 'Ocultar contraseña',
