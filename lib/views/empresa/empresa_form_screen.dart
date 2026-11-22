@@ -86,7 +86,12 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
   void initState() {
     super.initState();
     _preguntas = _preguntasVacias();
-    _cargar();
+    // Cargar en initState modificaba el provider DURANTE el build y Riverpod
+    // lo rechazaba: el formulario de edición se quedaba con los valores por
+    // defecto (vacíos). Se carga después del primer frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _cargar();
+    });
   }
 
   static List<PreguntaReto> _preguntasVacias() => const [
@@ -279,6 +284,48 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
       );
     }
 
+    // En edición NO se dibuja el formulario hasta tener los datos: un
+    // formulario vacío con "Guardar cambios" habilitado podía borrar la
+    // descripción del reto. Mientras carga se ve un esqueleto; si falla, el
+    // error con "Reintentar".
+    if (editando && !_cargado) {
+      if (state.isLoading) return const _EsqueletoFormulario();
+      if (state.errorMessage != null) {
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: RumboCard(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppBanner.error(state.errorMessage!),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      children: [
+                        FilledButton(
+                          onPressed: _cargar,
+                          child: const Text('Reintentar'),
+                        ),
+                        const SizedBox(width: 12),
+                        OutlinedButton(
+                          onPressed: () => context.go('/empresa/retos'),
+                          child: const Text('Volver a mis retos'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+    }
+
     // La pantalla vive en `/empresa/retos/nuevo` y `/:id/editar`, que son
     // rutas HIJAS del shell, así que el Scaffold y la barra los da el shell.
     return Form(
@@ -361,7 +408,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                   // corta.
                   () {
                     final borrador = OutlinedButton(
-                      onPressed: state.isSaving
+                      onPressed: (state.isSaving || (editando && !_cargado))
                           ? null
                           : () => _guardar(publicar: false),
                       child: const Text('Guardar borrador'),
@@ -372,7 +419,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                         foregroundColor: Colors.white,
                         minimumSize: const Size.fromHeight(48),
                       ),
-                      onPressed: state.isSaving
+                      onPressed: (state.isSaving || (editando && !_cargado))
                           ? null
                           : () => _guardar(publicar: true),
                       child: Text(
@@ -1137,3 +1184,36 @@ String _sinTildes(String s) => s
     .replaceAll('í', 'i')
     .replaceAll('ó', 'o')
     .replaceAll('ú', 'u');
+
+/// Esqueleto del formulario de edición mientras llegan los datos del reto.
+class _EsqueletoFormulario extends StatelessWidget {
+  const _EsqueletoFormulario();
+
+  @override
+  Widget build(BuildContext context) {
+    const gris = Color(0xFFE5E7EB);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1120),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(width: 260, height: 34, color: gris),
+              const SizedBox(height: 24),
+              for (var i = 0; i < 4; i++) ...[
+                Container(
+                  height: 110,
+                  width: double.infinity,
+                  color: gris,
+                ),
+                const SizedBox(height: 16),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

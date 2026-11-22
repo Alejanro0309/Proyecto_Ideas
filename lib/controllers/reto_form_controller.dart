@@ -43,9 +43,13 @@ class RetoFormState {
 }
 
 class RetoFormController extends StateNotifier<RetoFormState> {
-  RetoFormController(this._repo, this._retoId) : super(const RetoFormState()) {
-    if (_retoId != null) cargar();
-  }
+  /// NO se carga aquí: crear el controlador también ocurre mientras el árbol
+  /// construye, y Riverpod prohíbe modificar un provider en ese momento
+  /// ("Tried to modify a provider while the widget tree was building"), que es
+  /// lo que dejaba el formulario de edición vacío. Quien carga es la pantalla,
+  /// después del primer frame.
+  RetoFormController(this._repo, this._retoId)
+      : super(RetoFormState(isLoading: _retoId != null));
 
   final RetosRepository _repo;
   final String? _retoId;
