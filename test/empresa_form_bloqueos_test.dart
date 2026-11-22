@@ -169,11 +169,18 @@ void main() {
     );
   });
 
-  testWidgets('Al guardar se envía SOLO lo editable', (tester) async {
+  testWidgets('Al guardar se envía SOLO lo editable y cambiado', (tester) async {
     final controlador = await _bombear(
       tester,
       controlador: _FormFalso(_retoEditable(), _estadoEdicion()),
     );
+
+    // Cambia solo la descripción (el título está bloqueado en un publicado).
+    await tester.enterText(
+      find.byKey(const Key('campo-descripcion')),
+      'Descripcion nueva',
+    );
+    await tester.pump();
 
     await tester.ensureVisible(
       find.widgetWithText(FilledButton, 'Guardar cambios'),
@@ -190,9 +197,24 @@ void main() {
     expect(datos.containsKey('area_slug'), isFalse);
     expect(datos.containsKey('duracion_dias'), isFalse);
     expect(datos.containsKey('descripcion'), isTrue);
-    expect(datos.containsKey('fecha_limite'), isTrue);
-    expect(datos.containsKey('cupos'), isTrue);
+    expect(datos.containsKey('fecha_limite'), isFalse,
+        reason: 'No cambió: no debe enviarse.');
+    expect(datos.containsKey('cupos'), isFalse,
+        reason: 'No cambió: no debe enviarse.');
     expect(find.text('Cambios guardados'), findsOneWidget);
+  });
+
+  testWidgets('Sin cambios, "Guardar cambios" está deshabilitado',
+      (tester) async {
+    await _bombear(
+      tester,
+      controlador: _FormFalso(_retoEditable(), _estadoEdicion()),
+    );
+
+    final boton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Guardar cambios'),
+    );
+    expect(boton.onPressed, isNull, reason: 'No hay cambios que guardar.');
   });
 
   testWidgets('Con postulaciones: las preguntas quedan en solo lectura',
@@ -209,6 +231,12 @@ void main() {
       find.textContaining('Ya hay postulaciones: las preguntas no se pueden'),
       findsWidgets,
     );
+
+    await tester.enterText(
+      find.byKey(const Key('campo-descripcion')),
+      'Descripcion nueva',
+    );
+    await tester.pump();
 
     await tester.ensureVisible(
       find.widgetWithText(FilledButton, 'Guardar cambios'),
@@ -241,6 +269,12 @@ void main() {
       findsWidgets,
     );
 
+    await tester.enterText(
+      find.byKey(const Key('campo-descripcion')),
+      'Descripcion nueva',
+    );
+    await tester.pump();
+
     await tester.ensureVisible(
       find.widgetWithText(FilledButton, 'Guardar cambios'),
     );
@@ -249,6 +283,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
     final datos = controlador.ultimosDatos!;
+    expect(datos.containsKey('descripcion'), isTrue);
     expect(datos.containsKey('habilidades'), isFalse);
     expect(datos.containsKey('entregables'), isFalse);
     expect(datos.containsKey('preguntas'), isFalse);

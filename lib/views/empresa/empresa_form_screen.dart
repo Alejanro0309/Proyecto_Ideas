@@ -11,7 +11,9 @@ import '../../../core/theme/breakpoints.dart';
 import '../../../core/utils/preguntas_validador.dart';
 import '../../../models/pregunta_reto.dart';
 import '../../../models/reto.dart';
+import '../../../models/reto_empresa.dart';
 import '../../../utils/fecha_es.dart';
+import '../../../utils/construir_cambios_reto.dart';
 import 'widgets/pregunta_reto_card.dart';
 import 'widgets/preguntas_sugeridas_sheet.dart';
 import '../widgets/rumbo_card.dart';
@@ -55,6 +57,10 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
   /// Foto de los valores al cargar (o al guardar), para detectar cambios.
   Map<String, dynamic> _original = const {};
 
+  /// Reto cargado del servidor: es la referencia para saber qué cambió y qué
+  /// está bloqueado.
+  RetoEditable? _originalReto;
+
   @override
   void dispose() {
     _tituloCtrl.dispose();
@@ -70,6 +76,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
         .cargar();
     if (reto == null || !mounted) return;
     setState(() {
+      _originalReto = reto;
       _tituloCtrl.text = reto.titulo;
       _descCtrl.text = reto.descripcion;
       _pagoCtrl.text = '${reto.presupuestoUsd}';
@@ -146,12 +153,21 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
     super.initState();
     _preguntas = _preguntasVacias();
     _original = _snapshot();
+    // Que el formulario se reconstruya al escribir: si no, el botón
+    // "Guardar cambios" no sabe que hay cambios y queda deshabilitado.
+    _tituloCtrl.addListener(_alCambiarCtrl);
+    _descCtrl.addListener(_alCambiarCtrl);
+    _pagoCtrl.addListener(_alCambiarCtrl);
     // Cargar en initState modificaba el provider DURANTE el build y Riverpod
     // lo rechazaba: el formulario de edición se quedaba con los valores por
     // defecto (vacíos). Se carga después del primer frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _cargar();
     });
+  }
+
+  void _alCambiarCtrl() {
+    if (mounted) setState(() {});
   }
 
   static List<PreguntaReto> _preguntasVacias() => const [
@@ -468,7 +484,9 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                   // corta.
                   () {
                     final borrador = OutlinedButton(
-                      onPressed: (state.isSaving || (editando && !_cargado))
+                      onPressed: (state.isSaving ||
+                              (editando && !_cargado) ||
+                              !_cambiosActuales(publicar: false).isNotEmpty)
                           ? null
                           : () => _guardar(publicar: false),
                       child: const Text('Guardar borrador'),
@@ -479,7 +497,9 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                         foregroundColor: Colors.white,
                         minimumSize: const Size.fromHeight(48),
                       ),
-                      onPressed: (state.isSaving || (editando && !_cargado))
+                      onPressed: (state.isSaving ||
+                              (editando && !_cargado) ||
+                              !_cambiosActuales(publicar: true).isNotEmpty)
                           ? null
                           : () => _guardar(publicar: true),
                       child: Text(
@@ -535,6 +555,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
           ),
           const SizedBox(height: 16),
           TextFormField(
+            key: const Key('campo-titulo'),
             controller: _tituloCtrl,
             enabled: !bloqueados,
             maxLength: 120,
@@ -545,13 +566,16 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                   : 'Entre 5 y 120 caracteres',
               suffixIcon: bloqueados ? _candado() : null,
             ),
-            validator: (v) {
-              final t = (v ?? '').trim();
-              if (t.length < 5 || t.length > 120) {
-                return 'El título debe tener entre 5 y 120 caracteres.';
-              }
-              return null;
-            },
+            // Bloqueado: no se valida nunca ni muestra errores.
+            validator: bloqueados
+                ? null
+                : (v) {
+                    final t = (v ?? '').trim();
+                    if (t.length < 5 || t.length > 120) {
+                      return 'El título debe tener entre 5 y 120 caracteres.';
+                    }
+                    return null;
+                  },
           ),
           const SizedBox(height: 16),
           areasAsync.when(
@@ -579,7 +603,9 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                     : null,
                 suffixIcon: bloqueados ? _candado() : null,
               ),
-              validator: (v) => v == null ? 'Elige un área.' : null,
+              validator: bloqueados
+                  ? null
+                  : (v) => v == null ? 'Elige un área.' : null,
             ),
           ),
           const SizedBox(height: 16),
@@ -597,6 +623,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
           ],
           const SizedBox(height: 16),
           TextFormField(
+            key: const Key('campo-descripcion'),
             controller: _descCtrl,
             enabled: true,
             maxLines: 5,
@@ -643,12 +670,15 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                     suffixIcon: bloqueados ? _candado() : null,
                   ),
                   onChanged: bloqueados ? null : (_) => setState(() {}),
-                  validator: (v) {
-                    final n = int.tryParse(v ?? '');
-                    if (n == null || n < 1)
-                      return 'Escribe un pago válido en USD.';
-                    return null;
-                  },
+                  validator: bloqueados
+                      ? null
+                      : (v) {
+                          final n = int.tryParse(v ?? '');
+                          if (n == null || n < 1) {
+                            return 'Escribe un pago válido en USD.';
+                          }
+                          return null;
+                        },
                 ),
                 if (_desglosePago().isNotEmpty)
                   Padding(
@@ -973,10 +1003,32 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
     );
   }
 
+  RetoFormulario _formularioActual({required bool publicar}) =>
+      RetoFormulario(
+        titulo: _tituloCtrl.text,
+        descripcion: _descCtrl.text,
+        areaSlug: _areaSlug,
+        duracionDias: _duracion,
+        presupuestoUsd: int.tryParse(_pagoCtrl.text) ?? 0,
+        fechaLimite: _fechaLimite,
+        cupos: _cupos,
+        habilidades: _habilidades,
+        entregables: _entregables,
+        preguntas: _preguntas,
+        publicar: publicar,
+      );
+
+  /// JSON que se enviaría ahora mismo (solo lo editable y cambiado).
+  Map<String, dynamic> _cambiosActuales({required bool publicar}) =>
+      construirCambiosReto(
+        original: _originalReto,
+        estado: ref.read(retoFormControllerProvider(widget.retoId)).estadoEdicion,
+        form: _formularioActual(publicar: publicar),
+      );
+
   Future<void> _guardar({required bool publicar}) async {
-    final bloqueos = _bloqueosDe(
-      ref.read(retoFormControllerProvider(widget.retoId)),
-    );
+    final state = ref.read(retoFormControllerProvider(widget.retoId));
+    final bloqueos = _bloqueosDe(state);
     final editando = widget.retoId != null;
 
     if (!_formKey.currentState!.validate()) {
@@ -1013,29 +1065,14 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
       return;
     }
 
-    // En edición se envía SOLO lo editable: lo bloqueado no se manda y el
-    // servidor lo conserva.
-    final datos = <String, dynamic>{
-      'descripcion': _descCtrl.text.trim(),
-      'fecha_limite': _fechaLimite.toIso8601String().split('T').first,
-      'cupos': _cupos,
-    };
-    if (!bloqueos.camposBasicos) {
-      datos['titulo'] = _tituloCtrl.text.trim();
-      datos['area_slug'] = _areaSlug;
-      datos['duracion_dias'] = _duracion;
-      datos['presupuesto_usd'] = int.tryParse(_pagoCtrl.text) ?? 0;
-    }
-    if (!bloqueos.habilidades) datos['habilidades'] = _habilidades;
-    if (!bloqueos.entregables) datos['entregables'] = entregables;
-    if (!bloqueos.preguntas) {
-      // Al publicar van las 3; en borrador solo las completas.
-      datos['preguntas'] = [
-        for (final p in _preguntas)
-          if (publicar || PreguntasValidador.completa(p))
-            p.copyWith(enunciado: p.enunciado.trim()).toJson(),
-      ];
-    }
+    // Se arma el JSON en UN solo sitio (construirCambiosReto): solo lo editable
+    // y cambiado. Los campos bloqueados no se envían nunca: el servidor los
+    // conserva.
+    final datos = construirCambiosReto(
+      original: _originalReto,
+      estado: state.estadoEdicion,
+      form: _formularioActual(publicar: publicar),
+    );
 
     final controller =
         ref.read(retoFormControllerProvider(widget.retoId).notifier);
@@ -1043,7 +1080,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
 
     if (!mounted) return;
     if (error != null) {
-      AppSnack.error(context, error);
+      AppSnack.error(context, _mensajeParaElUsuario(error));
       return;
     }
     AppSnack.exito(
@@ -1052,7 +1089,35 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
           ? 'Cambios guardados'
           : (publicar ? 'Reto publicado' : 'Borrador guardado'),
     );
-    context.go('/empresa/retos');
+    // Al editar se vuelve al detalle del reto, con los datos ya cargados.
+    if (editando && widget.retoId != null) {
+      context.go('/empresa/retos/${widget.retoId}');
+    } else {
+      context.go('/empresa/retos');
+    }
+  }
+
+  /// Errores del servidor que NO corresponden a lo que el usuario tocó.
+  ///
+  /// Si el servidor tiene la versión vieja de `guardar_reto`, valida el título
+  /// (y el área, la duración y el pago) aunque la app ya no los envíe: ve un
+  /// título vacío y responde TITULO_INVALIDO. Ahí no hay que decirle al
+  /// usuario "el título debe tener…" (ni puede tocarlo).
+  String _mensajeParaElUsuario(String error) {
+    const falsosPositivos = <String>[
+      'El título debe tener entre 5 y 120 caracteres.',
+      'Elige un área.',
+      'La duración debe ser de 1 a 7 días.',
+      'Escribe un pago válido en USD.',
+    ];
+    if (falsosPositivos.contains(error)) {
+      debugPrint(
+        '[reto-form] el servidor rechazó por un campo bloqueado: $error. '
+        'Probablemente la función guardar_reto sea la versión vieja.',
+      );
+      return 'No pudimos guardar los cambios. Intenta de nuevo.';
+    }
+    return error;
   }
 }
 
