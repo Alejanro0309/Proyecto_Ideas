@@ -79,8 +79,39 @@ el limitador truncaba a 72 (las 8 teclas de más se descartaban en silencio).
   `Validators.longitudMaximaContrasena` → "Máximo 72 caracteres".
 - El ojo no roba el foco (`ExcludeFocus`) y al alternar se restauran foco y
   cursor en el siguiente frame y a los 60 ms.
+- Antes de alternar se **limpia la región de composición** del controlador: en
+  Android, si el teclado estaba componiendo (Gboard), el cambio de tipo de
+  entrada la pierde y el campo deja de responder.
+- La selección que se restaura se **acota al tamaño del texto** y solo se toca
+  si el texto no cambió: un temporizador tardío que pisa la selección del
+  usuario deja el cursor fuera de rango y también traba la entrada.
 - `enableSuggestions`/`autocorrect`/`enableIMEPersonalizedLearning` en falso y
   `TextInputType.visiblePassword`.
+
+### Lo que NO funciona (probado)
+
+Cambiar la `key` del `TextFormField` al alternar (para recrear la conexión de
+entrada) **pierde el foco tras varios toques seguidos**: en el navegador, tras
+20 toques, `document.activeElement` pasa de `INPUT` a `FLUTTER-VIEW` y el
+borrado no hace nada. Se revirtió.
+
+## Por qué "pasa en todos los dispositivos"
+
+No es el dispositivo: es el build. La rama que publica Netlify está en
+`origin/feature/frontend = 81d9f69 (14 de noviembre)`, y en ese login el campo
+sigue siendo la copia vieja:
+
+```
+git show origin/feature/frontend:lib/views/screens/auth/login_screen.dart
+  107:  obscureText: _obscurePassword
+  114:  suffixIcon: IconButton(
+  121:      setState(() => _obscurePassword = !_obscurePassword)
+  apariciones de "PasswordField": 0
+```
+
+Los 40 commits con el arreglo están en local, sin subir. Hasta que la rama
+remota tenga el código nuevo, todos los dispositivos cargan el login viejo y el
+fallo se reproduce en todos.
 
 ## Pruebas que evitan que vuelva
 

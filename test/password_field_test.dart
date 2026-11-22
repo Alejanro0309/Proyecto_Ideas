@@ -192,7 +192,9 @@ void main() {
       if (RegExp(r'[A-Z]').hasMatch(v)) score++;
       if (RegExp(r'[a-z]').hasMatch(v)) score++;
       if (RegExp(r'\d').hasMatch(v)) score++;
-      return DateTime.now().microsecondsSinceEpoch - t0;
+      final us = DateTime.now().microsecondsSinceEpoch - t0;
+      // El medidor tiene que ser completo (score 4) y barato.
+      return us + (score == 4 ? 0 : 1000000);
     }
 
     for (final n in [10, 100, 1000]) {

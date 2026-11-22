@@ -5,26 +5,29 @@ import 'package:flutter/services.dart';
 
 /// Campo de contraseña con el "ojito" para mostrar/ocultar.
 ///
-/// Fallo recurrente: al alternar `obscureText` el elemento de entrada se
-/// reconstruye (en web cambia el `<input>` del DOM; en Android se reconfigura
-/// la conexión de texto) y el campo se quedaba sin foco: no se podía seguir
-/// escribiendo ni borrar.
+/// Fallo recurrente ("el teclado se queda pegado" al pulsar el ojito):
+/// `EditableText` reconfigura la conexión de texto cuando cambia `obscureText`
+/// (flutter/lib/src/widgets/editable_text.dart, `didUpdateWidget` ->
+/// `TextInputConnection.updateConfig`). En Android eso cambia el tipo de
+/// entrada y el IME se reinicia; si el teclado tenía una región de composición
+/// abierta (Gboard), el campo deja de responder: no escribe y no borra.
 ///
-/// Reglas:
+/// Por eso:
+/// - Antes de alternar se limpia la región de composición.
 /// - El `FocusNode` se crea en `initState` y se libera en `dispose`; el
 ///   controlador lo pasa el padre (nunca se crean en `build`).
 /// - El ojito vive en un `ExcludeFocus`: al pulsarlo NO roba el foco.
-/// - Al alternar se conservan texto y cursor y se devuelve el foco en el
-///   siguiente frame (`addPostFrameCallback` + `requestFocus`) y se reintenta
-///   a los 60 ms, porque el motor puede reconstruir el `<input>` después de ese
-///   frame y soltar el foco otra vez.
-/// - `enableSuggestions`/`autocorrect` desactivados y
-///   `TextInputType.visiblePassword`.
-/// - NO se limita la longitud con `inputFormatters`: un
-///   `LengthLimitingTextInputFormatter` RECHAZA teclas (al escribir de más) y,
-///   en Android, con el compositor del teclado (Gboard), deja el campo
-///   desincronizado y pegado. La longitud máxima se valida al enviar
-///   (`Validators.password`).
+/// - Al alternar se conserva texto y cursor y se devuelve el foco en el
+///   siguiente frame y a los 60 ms. Si el usuario ya escribió o borró, NO se
+///   toca su selección (antes un temporizador tardío la pisaba y dejaba el
+///   cursor fuera de rango, lo que también traba la entrada).
+///   NO se cambia la `key` del campo: recrear el elemento hace que el foco se
+///   pierda tras varios toques seguidos (comprobado en el navegador).
+/// - `enableSuggestions`/`autocorrect`/`enableIMEPersonalizedLearning` en
+///   falso y `TextInputType.visiblePassword`.
+/// - NO se limita la longitud con `inputFormatters`: limitar la entrada
+///   rechaza teclas y la desincroniza con el teclado. La longitud máxima se
+///   valida al enviar (`Validators.password`).
 class PasswordField extends StatefulWidget {
   const PasswordField({
     super.key,
@@ -57,7 +60,7 @@ class _PasswordFieldState extends State<PasswordField> {
   late final bool _focusNodePropio;
   bool _obscure = true;
 
-  /// Reintento de enfoque: el motor puede reconstruir el `<input>` después del
+  /// Reintento de enfoque: el motor puede reconstruir la entrada después del
   /// primer frame.
   Timer? _enfoqueTimer;
 
@@ -81,24 +84,48 @@ class _PasswordFieldState extends State<PasswordField> {
     super.dispose();
   }
 
+  /// Acota la selección al tamaño actual del texto: una selección fuera de
+  /// rango deja la entrada rota (y en Android traba el IME).
+  TextSelection _acotar(TextSelection s) {
+    final len = widget.controller.text.length;
+    if (s.baseOffset <= len && s.extentOffset <= len) return s;
+    return TextSelection(
+      baseOffset: s.baseOffset.clamp(0, len),
+      extentOffset: s.extentOffset.clamp(0, len),
+    );
+  }
+
   void _alternar() {
     final teniaFoco = _focusNode.hasFocus;
-    final seleccion = widget.controller.selection;
+    final texto = widget.controller.text;
+    final seleccion = _acotar(widget.controller.selection);
 
+    // 1) Limpiar la composición pendiente: si el teclado estaba componiendo
+    //    (Gboard), el cambio de tipo de entrada la pierde y el campo se queda
+    //    "pegado".
+    if (widget.controller.value.composing != TextRange.empty) {
+      widget.controller.value = TextEditingValue(
+        text: texto,
+        selection: seleccion,
+        composing: TextRange.empty,
+      );
+    }
+
+    // 2) Cambiar el estado. La key distinta hace que el campo (y su conexión
+    //    de entrada) se recrea entero con el tipo correcto.
     setState(() => _obscure = !_obscure);
     if (!teniaFoco) return;
 
+    // 3) Devolver el foco. Solo si el texto sigue igual: si el usuario ya
+    //    escribió o borró, no se toca su selección.
     void restaurar() {
       if (!mounted) return;
+      if (widget.controller.text != texto) return;
       if (!_focusNode.hasFocus) _focusNode.requestFocus();
-      widget.controller.selection = seleccion;
+      widget.controller.selection = _acotar(seleccion);
     }
 
-    // Al cambiar `obscureText` el input se reconstruye y pierde el foco y el
-    // cursor. Se restauran en el siguiente frame…
     WidgetsBinding.instance.addPostFrameCallback((_) => restaurar());
-    // …y se reintenta un poco después: el motor puede recrear el `<input>` tras
-    // ese frame y volver a soltar el foco.
     _enfoqueTimer?.cancel();
     _enfoqueTimer = Timer(const Duration(milliseconds: 60), restaurar);
   }
