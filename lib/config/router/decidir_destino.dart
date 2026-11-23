@@ -1,3 +1,4 @@
+import 'pruebas_config.dart';
 import 'rutas.dart';
 
 /// Decisión del router sobre a dónde va un estudiante. Función PURA (sin
@@ -92,6 +93,8 @@ String? decidirDestino({
 
 /// Rutas que se pueden abrir sin sesión.
 bool _esRutaPublica(String u) {
+  // La página de pruebas solo existe con --dart-define=PRUEBAS=true.
+  if (kPruebas && u == '/prueba-contrasena') return true;
   if (u == AppRoutes.splash ||
       u == AppRoutes.landing ||
       u == AppRoutes.onboarding ||

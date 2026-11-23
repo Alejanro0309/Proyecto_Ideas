@@ -31,9 +31,11 @@ import '../../views/student/student_shell_screen.dart';
 /// cambiar los imports existentes.
 export 'rutas.dart' show AppRoutes;
 import 'decidir_destino.dart';
+import 'pruebas_config.dart';
 import 'rutas.dart';
 import 'router_contexto.dart';
 import '../../core/perf/perf_log.dart';
+import '../../views/screens/pruebas/prueba_contrasena_screen.dart';
 
 /// Configuración de GoRouter.
 final GoRouter appRouter = GoRouter(
@@ -201,5 +203,11 @@ final GoRouter appRouter = GoRouter(
         codigo: state.pathParameters['codigo'] ?? '',
       ),
     ),
+    // Ruta de PRUEBAS: solo se registra con --dart-define=PRUEBAS=true.
+    if (kPruebas)
+      GoRoute(
+        path: '/prueba-contrasena',
+        builder: (context, state) => const PruebaContrasenaScreen(),
+      ),
   ],
 );
