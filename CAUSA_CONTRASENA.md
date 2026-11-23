@@ -171,9 +171,13 @@ git show origin/feature/frontend:lib/views/screens/auth/login_screen.dart
   apariciones de "PasswordField": 0
 ```
 
-Los 40 commits con el arreglo están en local, sin subir. Hasta que la rama
-remota tenga el código nuevo, todos los dispositivos cargan el login viejo y el
-fallo se reproduce en todos.
+Los 48 commits con el arreglo están en local, sin desplegar. Hasta que la
+versión publicada tenga el código nuevo, todos los dispositivos cargan el login
+viejo y el fallo se reproduce en todos. Por eso "sigue en Netlify" no es una
+regresión del código actual: es el build viejo corriendo.
+
+Comprobación única: la consola debe decir `RUMBO build <hash>-<fecha>`. Si dice
+`sin-sello` o un hash viejo, el sitio corre código anterior.
 
 ## Pruebas que evitan que vuelva
 
