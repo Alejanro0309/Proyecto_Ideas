@@ -2,126 +2,157 @@
 
 Fecha: 2026-11-22 · App: `unimet_app` (Flutter web) · Solo frontend.
 
-## Resumen
+## Resumen (actualizado tras aislar la causa)
 
-El congelamiento es un **bucle de reconexión de Realtime** que solo se ejecuta
-en release y solo cuando la suscripción a los canales FALLA. El build que
-publica Netlify es el commit `81d9f69` (14-nov) y en ese código el reintento no
-tenía tope ni espera. Los 48 commits con el arreglo están en local, sin desplegar.
+El congelamiento lo produce un **`Expanded` dentro de un `Wrap`** en el
+Currículum del estudiante. En release el `as FlexParentData` lanza un
+`TypeError` en **cada fotograma** y el hilo principal se colapsa
+("La página no responde"). No era Realtime: con `DISABLE_REALTIME` seguía
+colgándose.
 
-El campo de contraseña es el mismo cuento: en `81d9f69` el login NO usa
-`PasswordField` y el `PasswordField` de ese commit aún llevaba el limitador de
-longitud. Por eso "antes estaba arreglado y ahora no": nunca se llegó a publicar
-el arreglo.
+El `StudentShellScreen` monta el Currículum en su `IndexedStack`, así que el
+error derribaba el Panel, Retos, Currículum y Perfil a la vez. La empresa no
+usa ese widget: por eso iba bien.
 
-## El mecanismo
+---
 
-`lib/core/realtime/realtime_sync.dart` (build desplegado):
+## La causa, con nombres
+
+`lib/views/curriculum/curriculum_screen.dart`, clase `_Dato`:
 
 ```dart
-void _alCambiarEstado(status, error) {
-  if (status == subscribed) { ...; return; }
-  _activarSondeo();
+Widget build(BuildContext context) {
+  return Expanded(          // <-- ParentDataWidget de Flex
+    child: Column(...),
+  );
 }
-
-void _activarSondeo() {
-  if (!_sondeando) { ...; Timer.periodic(45 s, () { ...; _reintentarCanales(); }); return; }
-  _reintentarCanales();          // <-- REENTRADA INMEDIATA
-}
-
-void _reintentarCanales() { ...; _canales.clear(); _abrirCanales(userId); }
 ```
 
-Cadena con la suscripción fallando:
+Y su padre:
 
-    subscribe error -> _alCambiarEstado -> _activarSondeo (ya sondeando)
-    -> _reintentarCanales -> _abrirCanales (4 canales + 4 removeChannel)
-    -> subscribe error -> ... sin esperar nada entre intentos
+```dart
+Wrap(
+  spacing: 20,
+  runSpacing: 12,
+  children: [
+    _Dato(valor: ..., etiqueta: 'retos completados'),
+    _Dato(valor: ..., etiqueta: 'empresas'),
+    _Dato(valor: ..., etiqueta: 'promedio', estrella: true),
+  ],
+)
+```
 
-Cada vuelta abre 4 canales y programa otro `Timer` de vigilancia de 45 s. El
-hilo de UI no se despeja y Chrome muestra "La página no responde".
+`Expanded` sólo es válido dentro de un `Flex` (Row/Column). Dentro de un `Wrap`
+el `RenderObject` espera `WrapParentData`:
 
-Y encadena con el Panel: `lib/views/student/panel_screen.dart:37` escucha
-Realtime y en cada evento hace `ref.invalidate` de 4 providers.
+```
+Incorrect use of ParentDataWidget.
+The ParentDataWidget Expanded(flex: 1) wants to apply ParentData of type
+FlexParentData to a RenderObject, which has been set up to accept ParentData of
+incompatible type WrapParentData.
+The offending Expanded is currently placed inside a Wrap widget.
+  Column ← Expanded ← _Dato ← Wrap ← Padding ← Builder ← ...
+```
 
-## Por qué solo estudiantes y solo Netlify
+- En **debug** el `assert` lo para y se ve el mensaje de arriba.
+- En **release** los asserts desaparecen y el `as FlexParentData` lanza
+  `TypeError: type '...' is not a subtype of type '...'` en cada frame. El
+  `ErrorWidget.builder` de la app lo captura y vuelve a reconstruir, así que el
+  error se repite sin parar (6.000+ líneas en la consola) y el hilo no respira.
 
-- **Solo estudiantes:** el bucle solo salta si la suscripción FALLA. La cuenta
-  de empresa sí recibe los cambios (no entra al camino de error); el estudiante
-  recibe el error (publicación de Realtime o RLS sobre `retos`,
-  `reto_postulaciones`, `reto_aceptaciones`, `logros`). Por eso "Reconectando…".
-- **Solo Netlify:** en `flutter run` (debug) los `assert` del ciclo lo delatan
-  antes y el build que se publica es release. Además, el build desplegado es el
-  viejo.
+### El commit que la introdujo
+
+```
+git log -S "child: Wrap(" -- lib/views/curriculum/curriculum_screen.dart
+  40f5cce  Fase 2-3: reglas globales de layout y sin desbordes en 320 a 1280
+```
+
+`40f5cce` cambió el `Row` que contenía los `_Dato` por un `Wrap` (para no
+desbordar en 320 px) y dejó el `Expanded` dentro. `_Dato` nació en `35bc1e7`.
+
+## Por qué cuadra con todos los síntomas
+
+- **Solo estudiante:** `_Dato` sólo existe en el Currículum del estudiante.
+- **Pegado en el Panel y en "Completa tu perfil":** el shell monta las 4
+  pantallas; el layout falla en el primer frame, antes de pintar.
+- **Solo en Netlify/release:** en `flutter run` (debug) el assert lo delata y no
+  colapsa; el build publicado es release.
+- **La barra "Perfil completado" a medias:** el primer frame nunca termina, así
+  que la animación de 600 ms se queda interrumpida.
+- **"Reconectando…"**: era la etiqueta del sondeo de Realtime, un sintoma más;
+  el Realtime no era la causa.
 
 ## Evidencia
 
-### Aislamiento con la misma cuenta (carlos), release servido en local
+### Antes del arreglo (build release servido en local)
 
-| build | resultado |
-|---|---|
-| desplegado `81d9f69` (sin tope) | **SE CONGELA**: 8/8 intentos con `Runtime.evaluate` agotado |
-| desplegado + UNA sola línea (no reentrar) | no se congela: 0/10, 30 s respondiendo |
-| actual local (con tope) | no se congela: 0/6, 18 s |
-
-El cambio de una sola línea (`_reintentarCanales()` -> `return;` en ese punto)
-hace desaparecer el congelamiento: la causa es el reintento inmediato.
-
-### Código
+Login → `#/panel`: el renderer dejaba de responder y la consola acumulaba
+**6.758 líneas**, casi todas:
 
 ```
-git show origin/feature/frontend:lib/core/realtime/realtime_sync.dart
-  159: void _activarSondeo() {
-  171:   _reintentarCanales();     # reentrada
-  grep -c _reintentosSeguidos -> 0   # no existe el tope
+error: TypeError: Instance of 'minified:qf': type 'minified:qf' is not a subtype of type 'minified:ik'
+error: Another exception was thrown: Instance of 'minified:p_<erased>'
 ```
 
-### Test guardián
+Con `DISABLE_REALTIME=true` seguía colgándose (descarta Realtime).
+Con `DISABLE_REALTIME=true --dart-define=DISABLE_LOGOS=true
+--dart-define=DISABLE_NOTIFICACIONES=true` también.
 
-`test/realtime_sin_bucle_test.dart`: falla contra el código del build desplegado
-(3 fallos) y pasa contra el arreglado.
+### Reproducción con asserts (test guardián)
 
-### Commits
+`test/curriculo_sin_parentdata_test.dart` monta `CurriculumScreen` con datos:
+falla con el assert de parent-data antes del arreglo y pasa después.
 
-- `35bc1e7` introdujo el reintento sin tope.
-- `81d9f69` (14-nov) es el último desplegado y lo incluye.
-- `52d7718` puso el tope; `ff3bcc9` cambió el reintento periódico por espera
-  creciente (1, 2, 4, 8, 16, 32, 60 s) con tope de 7 intentos y sondeo de datos.
-  Ninguno de los dos está desplegado.
+### Después del arreglo
+
+```
+login -> /#/panel en 4 s
+0 pegadas en 24 s
+0 errores de tipo en consola
+```
+
+## El arreglo
+
+`_Dato` ya no devuelve `Expanded`: devuelve un `SizedBox(width: 112)` con un
+`Column(mainAxisSize: min, crossAxisAlignment: center)`. El ancho fijo mantiene
+el reparto visual que daba el `Expanded` sin usar un parent-data de Flex.
 
 ## Regla para que no se repita
 
-1. **Nunca reintentar desde el callback de error.** El reintento lo dispara solo
-   un temporizador.
-2. **Espera creciente con techo** (1, 2, 4... 60 s), no un `Timer.periodic` fijo
-   ni un reintento inmediato.
-3. **Tope de intentos**; al llegar, solo el sondeo de datos (que no toca canales).
-4. **Un solo conjunto de canales por usuario**, cerrado al salir de la cuenta.
-5. **Nada de `setState` ni `ref.invalidate` en `build`**: el Panel invalida dentro
-   del listener de Realtime, no al construir.
-6. **El router se crea una vez** y su `redirect` es puro: nunca devuelve la
-   ubicación actual ni recarga datos.
-7. **Los eventos de sesión del MISMO usuario no invalidan nada** (solo al cambiar
-   de cuenta).
+1. **`Expanded`/`Flexible`/`Spacer` sólo dentro de `Row`/`Column`/`Flex`.**
+   Si un widget puede aparecer en un `Wrap` o en una lista, no puede llevarlos.
+2. **Un widget compartido no debe asumir el tipo de su padre.** Si un `Row` se
+   vuelve `Wrap` (o un `Column` en un `ListView`), hay que revisar los
+   `Expanded` internos: `git log -S "Wrap("` y mirar qué hijos tiene.
+3. **Cuidado con los cambios de layout "para evitar desbordes"**: son los que
+   cambian un `Flex` por un `Wrap`/`ListView` y rompen el parent-data.
+4. **En release los asserts no están:** un error de este tipo no salta, colapsa.
+   Probar siempre en release antes de publicar.
 
 ## Lista de verificación antes de CADA despliegue
 
 1. `flutter build web --release --dart-define=BUILD_ID=<hash>-<fecha>`
-   (si se despliega por CLI; si es arrastrando la carpeta, compilar con el sello
-   a mano).
 2. Servir `build/web` en local y recorrer en incógnito las pantallas de
-   estudiante (3 estados) y de empresa.
+   estudiante (3 estados) y de empresa, **en el build de release**.
 3. Consola sin errores y con el sello: `RUMBO build <hash>-<fecha>`.
-4. En reposo, sin peticiones en bucle (Realtime en su sondeo de 45 s y los
-   logos en su TTL; nada continuo).
-5. Confirmar en Netlify que el despliegue nuevo está activo (deploys tienen
-   enlace permanente: poder volver al anterior con un clic).
+4. En reposo, sin peticiones en bucle.
+5. Confirmar en Netlify que el despliegue nuevo está activo.
 6. Verificar que lo publicado no lleva `PERF_LOG` ni otra instrumentación.
+
+## Historial de esta investigación (por si acaso)
+
+- `35bc1e7` creó `_Dato` con `Expanded`.
+- `40f5cce` lo envolvió en un `Wrap` → **la regresión**.
+- `52d7718` / `ff3bcc9` arreglaron el reintento de Realtime (no era la causa, pero
+  dejó de tener tope y ahora tiene espera creciente 1,2,4...60 s).
+- `84ca141` quita el `Expanded` de `_Dato` → **el arreglo de la congelación**.
 
 ## Lo que NO se pudo comprobar
 
 - Netlify: el sitio está protegido ("This site is private"); no se hicieron
   T4–T7 ni la búsqueda por despliegues.
-- Chrome de Android real: el congelamiento se reprodujo en Chrome de PC con el
+- Chrome de Android real: la congelación se reprodujo en Chrome de PC con el
   build de release servido en local.
-- El service worker / extensiones: no se aislaron.
+- El service worker / extensiones: no se aislaron (no hacían falta: la causa era
+  el código).
+
