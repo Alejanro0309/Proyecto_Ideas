@@ -29,6 +29,25 @@ String _cuerpo(String codigo, String firma) {
   return cuerpo.join('\n');
 }
 
+/// Extrae el contenido de una lista `const ... nombre = <T>[ ... ];`.
+String _cuerpoLista(String codigo, String nombre) {
+  final lineas = codigo.split('\n');
+  var inicio = -1;
+  for (var i = 0; i < lineas.length; i++) {
+    if (lineas[i].contains(nombre) && lineas[i].contains('[')) {
+      inicio = i;
+      break;
+    }
+  }
+  if (inicio < 0) fail('No se encontró la lista: $nombre');
+  final cuerpo = <String>[];
+  for (var i = inicio; i < lineas.length; i++) {
+    cuerpo.add(lineas[i]);
+    if (lineas[i].contains('];')) break;
+  }
+  return cuerpo.join('\n');
+}
+
 /// Prohíbe el reintento infinito de Realtime.
 ///
 /// El build que publicaba Netlify tenía, en `RealtimeController`:
@@ -61,9 +80,33 @@ void main() {
     );
     expect(
       codigo,
-      contains('const int kMaxReintentosRealtime = 3;'),
+      contains('const int kMaxReintentosRealtime = 7;'),
       reason: 'El tope debe existir y ser explícito.',
     );
+  });
+
+  test('los reintentos esperan cada vez más (1, 2, 4... hasta 60 s)', () {
+    // La espera creciente es la regla que evita la ráfaga: reintentar de
+    // inmediato colapsaba el hilo de UI.
+    expect(codigo, contains('kEsperasReintentoRealtime'));
+    expect(codigo, contains('Duration esperaReintentoRealtime'));
+
+    final esperas = <int>[];
+    // Solo dentro de la tabla kEsperasReintentoRealtime (el archivo tiene otras
+    // esperas, como el sondeo de 45 s, que no deben contarse aquí).
+    final tabla = _cuerpoLista(codigo, 'kEsperasReintentoRealtime');
+    for (final linea in tabla.split('\n')) {
+      final m = RegExp(r'Duration\(seconds:\s*(\d+)\)').firstMatch(linea);
+      if (m != null) esperas.add(int.parse(m.group(1)!));
+    }
+    expect(esperas, isNotEmpty, reason: 'Debe haber una tabla de esperas.');
+    // Estrictamente creciente y con techo de 60 s.
+    for (var i = 1; i < esperas.length; i++) {
+      expect(esperas[i], greaterThan(esperas[i - 1]),
+          reason: 'Las esperas deben crecer: $esperas');
+    }
+    expect(esperas.last, 60, reason: 'El techo es 60 s.');
+    expect(esperas.first, 1, reason: 'El primer reintento espera 1 s, no 0.');
   });
 
   test('el sondeo NO reentraba en su propio reintento', () {

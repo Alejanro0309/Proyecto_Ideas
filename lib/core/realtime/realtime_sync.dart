@@ -26,10 +26,33 @@ const Duration kDebounceRealtime = Duration(milliseconds: 500);
 /// Sondeo de respaldo si Realtime falla o se cae.
 const Duration kSondeoRealtime = Duration(seconds: 45);
 
-/// Máximo de reintentos de reconexión. Al llegar, se detiene y se deja el
-/// sondeo de datos (que no toca los canales). Sin esto, un canal que error
-/// reentraba en su propio reintento y colapsaba el hilo de UI.
-const int kMaxReintentosRealtime = 3;
+/// Esperas entre reintentos de Realtime, crecientes (1, 2, 4... hasta 60 s).
+///
+/// Reintentar de inmediato fue la causa del congelamiento del estudiante: con
+/// la suscripción fallando, el callback de error reentraba en su propio
+/// reintento sin esperar nada y cada vuelta abría 4 canales, así que el hilo de
+/// UI no se despejaba. La espera creciente deja hueco para que el canal se
+/// recupere y evita la ráfaga.
+const List<Duration> kEsperasReintentoRealtime = <Duration>[
+  Duration(seconds: 1),
+  Duration(seconds: 2),
+  Duration(seconds: 4),
+  Duration(seconds: 8),
+  Duration(seconds: 16),
+  Duration(seconds: 32),
+  Duration(seconds: 60),
+];
+
+/// Tope de intentos: al llegar se detiene y se deja solo el sondeo de datos
+/// (que no toca los canales).
+const int kMaxReintentosRealtime = 7;
+
+/// Espera para el intento [intento] (0-based); el último se repite al llegar al
+/// final de la tabla.
+Duration esperaReintentoRealtime(int intento) =>
+    intento < kEsperasReintentoRealtime.length
+        ? kEsperasReintentoRealtime[intento]
+        : kEsperasReintentoRealtime.last;
 
 /// Tipo de cambio reportado por Postgres.
 enum RealtimeTipo { insert, update, delete }
@@ -209,11 +232,13 @@ class RealtimeController extends StateNotifier<RealtimeEstado> {
     _sondeo?.cancel();
     _sondeo = Timer.periodic(kSondeoRealtime, (_) => _emitirPendientes());
 
+    // Primer reintento con la espera más corta (1 s), no de inmediato.
     _reintentos?.cancel();
-    _reintentos = Timer.periodic(kSondeoRealtime, (_) => _reintentarCanales());
+    _reintentos = Timer(esperaReintentoRealtime(0), _reintentarCanales);
   }
 
-  /// Solo lo llama el temporizador: nunca un callback de error, y con tope.
+  /// Solo lo llama el temporizador: nunca un callback de error, con espera
+  /// creciente y con tope.
   void _reintentarCanales() {
     if (_enVivo || _pausado) return;
     if (_reintentosSeguidos >= kMaxReintentosRealtime) {
@@ -222,18 +247,25 @@ class RealtimeController extends StateNotifier<RealtimeEstado> {
       _reintentos = null;
       return;
     }
+    final intento = _reintentosSeguidos;
     final userId = _userId;
     if (userId == null) return;
 
     _reintentosSeguidos++;
-    debugPrint('[realtime] reintento $_reintentosSeguidos/'
-        '$kMaxReintentosRealtime de canales');
+    debugPrint('[realtime] reintento ${intento + 1}/$kMaxReintentosRealtime '
+        'de canales (próximo en ${esperaReintentoRealtime(intento).inSeconds} s)');
     for (final c in _canales) {
       unawaited(Supabase.instance.client.removeChannel(c));
     }
     _canales.clear();
     _abrirCanales(userId);
     _programarVigilia();
+
+    // Espera creciente: 1, 2, 4, 8, 16, 32, 60 s. Nunca se reintenta de
+    // inmediato: ese era el bucle que colgaba el hilo de UI.
+    _reintentos?.cancel();
+    _reintentos =
+        Timer(esperaReintentoRealtime(intento + 1), _reintentarCanales);
   }
 
   // ─── Eventos ────────────────────────────────────────────────────────────
