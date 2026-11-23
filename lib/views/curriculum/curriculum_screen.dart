@@ -279,10 +279,20 @@ class _Dato extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
+    // NO usar `Expanded` aquí: este widget vive dentro de un `Wrap`, y un
+    // `Expanded` (ParentDataWidget de Flex) sobre un `WrapParentData` falla.
+    // En debug salta el assert "Incorrect use of ParentDataWidget"; en release
+    // el `as FlexParentData` lanza un TypeError en CADA frame y la app se
+    // queda "sin respuesta" (regresión del commit 40f5cce, que envolvió estos
+    // datos en un Wrap sin quitar el Expanded).
+    return SizedBox(
+      width: 112,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Row(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (estrella) ...[
