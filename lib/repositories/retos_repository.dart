@@ -113,7 +113,7 @@ String traducirErrorServidor(String code, String message) {
     'PAGO_INVALIDO' => 'Escribe un pago válido en USD.',
     'FECHA_INVALIDA' => 'La fecha límite no puede ser anterior a hoy.',
     'ENTREGABLES_INVALIDOS' =>
-      'Agrega de 1 a 8 entregables (máx. 140 caracteres cada uno).',
+      'Agrega de 1 a 8 entregables (máx. 140 caracteres).',
     'PREGUNTAS_INVALIDAS' =>
       'Completa las 3 preguntas (el enunciado de 5 a 250 caracteres).',
     'PREGUNTA_TIPO_INVALIDO' => 'Elige el tipo de cada pregunta.',
@@ -124,7 +124,7 @@ String traducirErrorServidor(String code, String message) {
       'La respuesta correcta no coincide con las opciones.',
     'DATOS_INVALIDOS' ||
     '23514' =>
-      'Hay datos con formato inválido. Revísalos.',
+      'Hay datos con formato inválido.',
     _ => 'No pudimos completar la acción. Intenta de nuevo.',
   };
 }
@@ -165,7 +165,7 @@ String traducirExcepcion(Object e) => switch (e) {
       FechaInvalidaException() =>
         'La fecha límite no puede ser anterior a hoy.',
       EntregablesInvalidosException() =>
-        'Agrega de 1 a 8 entregables (máx. 140 caracteres cada uno).',
+        'Agrega de 1 a 8 entregables (máx. 140 caracteres).',
       PreguntasInvalidasException() =>
         'Completa las 3 preguntas (el enunciado de 5 a 250 caracteres).',
       PreguntaTipoInvalidoException() => 'Elige el tipo de cada pregunta.',
@@ -174,7 +174,7 @@ String traducirExcepcion(Object e) => switch (e) {
             '(hasta 80 caracteres cada una).',
       PreguntaCorrectaInvalidaException() =>
         'La respuesta correcta no coincide con las opciones.',
-      DatosInvalidosException() => 'Hay datos con formato inválido. Revísalos.',
+      DatosInvalidosException() => 'Hay datos con formato inválido.',
       RetoYaAceptadoException() => 'Este reto ya fue aceptado.',
       ChecklistIncompletoException() =>
         'Completa el checklist antes de enviar a revisión.',

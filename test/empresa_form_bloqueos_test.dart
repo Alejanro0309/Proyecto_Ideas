@@ -15,7 +15,8 @@ class _RepoFalso implements RetosRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-RetoEditable _retoEditable({String estado = 'publicado'}) => RetoEditable(
+RetoEditable _retoEditable({String estado = 'publicado', int cupos = 2}) =>
+    RetoEditable(
       id: 'r1',
       titulo: 'Análisis de ventas en Excel',
       descripcion: 'Limpiar y analizar la planilla de ventas.',
@@ -26,7 +27,7 @@ RetoEditable _retoEditable({String estado = 'publicado'}) => RetoEditable(
       presupuestoUsd: 100,
       fechaLimite: DateTime.utc(2026, 12, 30),
       estado: estado,
-      cupos: 2,
+      cupos: cupos,
       habilidades: const ['excel'],
       preguntas: const [
         PreguntaReto(
@@ -287,6 +288,28 @@ void main() {
     expect(datos.containsKey('habilidades'), isFalse);
     expect(datos.containsKey('entregables'), isFalse);
     expect(datos.containsKey('preguntas'), isFalse);
+  });
+
+  testWidgets('Cupos por debajo de los seleccionados: error JUNTO al campo',
+      (tester) async {
+    await _bombear(
+      tester,
+      controlador: _FormFalso(
+        _retoEditable(cupos: 1),
+        _estadoEdicion(
+          seleccionados: 2,
+          habilidades: true,
+          entregables: true,
+          preguntas: true,
+        ),
+      ),
+    );
+
+    expect(
+      find.textContaining('Los cupos no pueden ser menos'),
+      findsOneWidget,
+      reason: 'El error debe verse junto al campo, no solo en una barra.',
+    );
   });
 
   testWidgets('Reto cerrado: no se ofrece el formulario', (tester) async {

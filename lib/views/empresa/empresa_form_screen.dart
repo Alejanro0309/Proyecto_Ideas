@@ -469,6 +469,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
                     areasAsync,
                     bloqueados: camposBasicosBloqueados,
                     habilidadesBloqueadas: habilidadesBloqueadas,
+                    seleccionados: seleccionados,
                   ),
                   const SizedBox(height: 24),
                   _seccionEntregables(bloqueado: entregablesBloqueados),
@@ -539,6 +540,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
     AsyncValue<List<Area>> areasAsync, {
     required bool bloqueados,
     required bool habilidadesBloqueadas,
+    required int seleccionados,
   }) {
     return RumboCard(
       padding: const EdgeInsets.all(24),
@@ -753,6 +755,19 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
               ),
             ],
           ),
+          // El error de cupos se muestra JUNTO al campo, no como barra suelta.
+          if (seleccionados > 0 && _cupos < seleccionados)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Los cupos no pueden ser menos que los estudiantes '
+                'seleccionados.',
+                style: const TextStyle(
+                  color: AppSnackColors.error,
+                  fontSize: 12,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -1056,14 +1071,9 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
       return;
     }
 
-    // Cupos: nunca menos que los estudiantes ya seleccionados.
-    if (_cupos < bloqueos.seleccionados) {
-      AppSnack.error(
-        context,
-        'Los cupos no pueden ser menos que los estudiantes seleccionados.',
-      );
-      return;
-    }
+    // Cupos: nunca menos que los estudiantes ya seleccionados. El error se
+    // muestra junto al campo (en _seccionDatos), no como barra suelta.
+    if (_cupos < bloqueos.seleccionados) return;
 
     // Se arma el JSON en UN solo sitio (construirCambiosReto): solo lo editable
     // y cambiado. Los campos bloqueados no se envían nunca: el servidor los
