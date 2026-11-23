@@ -46,6 +46,11 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
   int _cupos = 1;
   DateTime _fechaLimite = DateTime.now().add(const Duration(days: 14));
 
+  /// Campo al que corresponde el ÚLTIMO error del servidor
+  /// ('cupos', 'fecha' o 'entregables'): el mensaje se muestra junto a él en
+  /// rojo, no solo como aviso suelto.
+  String? _campoConError;
+
   List<PreguntaReto> _preguntas = [];
   bool _modoBloqueado = false;
   bool _cargado = false;
@@ -728,6 +733,8 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
               child: Text(FechaEs.formatoCorto(_fechaLimite)),
             ),
           ),
+          if (_campoConError == 'fecha')
+            _errorDeCampo('La fecha límite no puede ser anterior a hoy.'),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -757,18 +764,10 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
             ],
           ),
           // El error de cupos se muestra JUNTO al campo, no como barra suelta.
-          if (seleccionados > 0 && _cupos < seleccionados)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                'Los cupos no pueden ser menos que los estudiantes '
-                'seleccionados.',
-                style: const TextStyle(
-                  color: AppSnackColors.error,
-                  fontSize: 12,
-                ),
-              ),
-            ),
+          if ((seleccionados > 0 && _cupos < seleccionados) ||
+              _campoConError == 'cupos')
+            _errorDeCampo('Los cupos no pueden ser menos que los estudiantes '
+                'seleccionados.'),
         ],
       ),
     );
@@ -830,6 +829,10 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
               ),
             ),
           Text('${_entregables.length} de 8'),
+          if (_campoConError == 'entregables')
+            _errorDeCampo(
+              'Agrega de 1 a 8 entregables (máx. 140 caracteres).',
+            ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: bloqueado || _entregables.length >= 8
@@ -1043,6 +1046,7 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
       );
 
   Future<void> _guardar({required bool publicar}) async {
+    setState(() => _campoConError = null);
     final state = ref.read(retoFormControllerProvider(widget.retoId));
     final bloqueos = _bloqueosDe(state);
     final editando = widget.retoId != null;
@@ -1091,9 +1095,15 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
 
     if (!mounted) return;
     if (error != null) {
+      // El servidor devolvió un código: el mensaje se pone JUNTO al campo que
+      // lo causó (en rojo), no solo como aviso suelto.
+      final codigo =
+          ref.read(retoFormControllerProvider(widget.retoId)).codigoError;
+      setState(() => _campoConError = _campoDeError(codigo));
       AppSnack.error(context, _mensajeParaElUsuario(error));
       return;
     }
+    setState(() => _campoConError = null);
     AppSnack.exito(
       context,
       editando
@@ -1118,6 +1128,23 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
   /// (y el área, la duración y el pago) aunque la app ya no los envíe: ve un
   /// título vacío y responde TITULO_INVALIDO. Ahí no hay que decirle al
   /// usuario "el título debe tener…" (ni puede tocarlo).
+  ///
+  /// Devuelve qué campo debe mostrar el error junto a él (o null si es general).
+  String? _campoDeError(String? codigo) => switch (codigo) {
+        'CUPOS_INVALIDOS' => 'cupos',
+        'FECHA_INVALIDA' => 'fecha',
+        'ENTREGABLES_INVALIDOS' => 'entregables',
+        _ => null,
+      };
+
+  /// Mensaje de error en ROJO, JUNTO al campo que lo causó.
+  Widget _errorDeCampo(String texto) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text(
+          texto,
+          style: const TextStyle(color: AppSnackColors.error, fontSize: 12),
+        ),
+      );
   String _mensajeParaElUsuario(String error) {
     const falsosPositivos = <String>[
       'El título debe tener entre 5 y 120 caracteres.',

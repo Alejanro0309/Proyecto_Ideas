@@ -11,12 +11,17 @@ class RetoFormState {
     this.isLoading = true,
     this.isSaving = false,
     this.errorMessage,
+    this.codigoError,
     this.modoBloqueado = false,
     this.estadoEdicion,
   });
   final bool isLoading;
   final bool isSaving;
   final String? errorMessage;
+
+  /// Código del ÚLTIMO error del servidor (CUPOS_INVALIDOS, FECHA_INVALIDA...).
+  /// Sirve para mostrar el mensaje junto al campo que lo causó.
+  final String? codigoError;
   final bool modoBloqueado;
 
   /// Bloqueos y permisos según el servidor (`estado_edicion_reto`).
@@ -26,6 +31,7 @@ class RetoFormState {
     bool? isLoading,
     bool? isSaving,
     String? errorMessage,
+    String? codigoError,
     bool? modoBloqueado,
     EstadoEdicionReto? estadoEdicion,
     bool limpiarError = false,
@@ -35,6 +41,8 @@ class RetoFormState {
         isLoading: isLoading ?? this.isLoading,
         isSaving: isSaving ?? this.isSaving,
         errorMessage: limpiarError ? null : (errorMessage ?? this.errorMessage),
+        codigoError:
+            limpiarError ? null : (codigoError ?? this.codigoError),
         modoBloqueado: modoBloqueado ?? this.modoBloqueado,
         estadoEdicion: limpiarEstado
             ? null
@@ -109,7 +117,10 @@ class RetoFormController extends StateNotifier<RetoFormState> {
       return null;
     } catch (e, st) {
       debugPrint('[reto-form] guardar FALLÓ: $e\n$st');
-      state = state.copyWith(isSaving: false);
+      state = state.copyWith(
+        isSaving: false,
+        codigoError: codigoErrorExcepcion(e),
+      );
       return traducirExcepcion(e);
     }
   }

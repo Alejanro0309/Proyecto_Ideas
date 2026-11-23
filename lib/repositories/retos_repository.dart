@@ -194,6 +194,8 @@ String? codigoErrorExcepcion(Object e) => switch (e) {
       CamposBloqueadosException() => 'CAMPOS_BLOQUEADOS',
       CuposInvalidosException() => 'CUPOS_INVALIDOS',
       FechaInvalidaException() => 'FECHA_INVALIDA',
+      EntregablesInvalidosException() => 'ENTREGABLES_INVALIDOS',
+      TituloInvalidoException() => 'TITULO_INVALIDO',
       _ => null,
     };
 
