@@ -10,11 +10,16 @@ import 'config/router/app_router.dart';
 import 'config/router/router_contexto.dart';
 import 'config/app_constants.dart';
 import 'controllers/auth_session_sync.dart';
+import 'core/build_info.dart';
 import 'controllers/reto_logos_controller.dart';
 import 'views/widgets/realtime_snackbars.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Sello de compilación: una sola línea en la consola al arrancar. No se
+  // muestra en la interfaz; sirve para saber qué versión corre cada sitio.
+  debugPrint(buildIdTexto);
 
   // Inicializar los nombres de fecha en español ("20 oct", "dic", etc.).
   // Sin esto, DateFormat('d MMM', 'es') lanza LocaleDataException en cada
