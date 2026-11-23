@@ -15,6 +15,7 @@ import '../widgets/rumbo_chips.dart';
 import 'widgets/reto_acciones.dart';
 import '../../core/realtime/realtime_sync.dart';
 import '../../core/theme/breakpoints.dart';
+import 'empresa_refresco.dart';
 
 /// Detalle de un reto, vista empresa: `/empresa/retos/:id`.
 class EmpresaDetalleScreen extends ConsumerStatefulWidget {
@@ -641,7 +642,7 @@ class _CandidatoCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => _descartar(context, controller),
+                    onPressed: () => _descartar(context, ref, controller),
                     child: const Text('Descartar'),
                   ),
                 ),
@@ -652,7 +653,7 @@ class _CandidatoCard extends ConsumerWidget {
                       backgroundColor: AppColors.success,
                       foregroundColor: Colors.white,
                     ),
-                    onPressed: () => _seleccionar(context, controller),
+                    onPressed: () => _seleccionar(context, ref, controller),
                     child: const Text('Seleccionar'),
                   ),
                 ),
@@ -674,6 +675,7 @@ class _CandidatoCard extends ConsumerWidget {
 
   Future<void> _seleccionar(
     BuildContext context,
+    WidgetRef ref,
     RetoGestionController controller,
   ) async {
     final ok = await showDialog<bool>(
@@ -705,12 +707,14 @@ class _CandidatoCard extends ConsumerWidget {
     if (error != null) {
       AppSnack.error(context, error);
     } else {
-      AppSnack.exito(context, 'Candidato seleccionado');
+      await refrescarDatosEmpresa(ref);
+      if (context.mounted) AppSnack.exito(context, 'Candidato seleccionado');
     }
   }
 
   Future<void> _descartar(
     BuildContext context,
+    WidgetRef ref,
     RetoGestionController controller,
   ) async {
     final ok = await showDialog<bool>(
@@ -736,7 +740,8 @@ class _CandidatoCard extends ConsumerWidget {
     if (error != null) {
       AppSnack.error(context, error);
     } else {
-      AppSnack.exito(context, 'Candidato descartado');
+      await refrescarDatosEmpresa(ref);
+      if (context.mounted) AppSnack.exito(context, 'Candidato descartado');
     }
   }
 }
@@ -1250,7 +1255,8 @@ class _EntregaCard extends ConsumerWidget {
     if (error != null) {
       AppSnack.error(context, error);
     } else {
-      AppSnack.exito(context, 'Entrega aprobada');
+      await refrescarDatosEmpresa(ref);
+      if (context.mounted) AppSnack.exito(context, 'Entrega aprobada');
     }
   }
 
@@ -1307,7 +1313,8 @@ class _EntregaCard extends ConsumerWidget {
     if (error != null) {
       AppSnack.error(context, error);
     } else {
-      AppSnack.exito(context, 'Se pidieron cambios');
+      await refrescarDatosEmpresa(ref);
+      if (context.mounted) AppSnack.exito(context, 'Se pidieron cambios');
     }
   }
 

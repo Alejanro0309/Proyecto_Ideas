@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,7 @@ import '../escanear_qr_screen.dart';
 import 'empresa_form_screen.dart';
 import 'empresa_panel_screen.dart';
 import 'empresa_perfil_screen.dart';
+import 'empresa_refresco.dart';
 import 'empresa_retos_screen.dart';
 import '../widgets/realtime_snackbars.dart';
 
@@ -59,7 +62,8 @@ class EmpresaShellScreen extends ConsumerStatefulWidget {
   ConsumerState<EmpresaShellScreen> createState() => _EmpresaShellScreenState();
 }
 
-class _EmpresaShellScreenState extends ConsumerState<EmpresaShellScreen> {
+class _EmpresaShellScreenState extends ConsumerState<EmpresaShellScreen>
+    with WidgetsBindingObserver {
   static const _destinations = <AdaptiveNavDestination>[
     AdaptiveNavDestination(
       label: 'Panel',
@@ -82,6 +86,57 @@ class _EmpresaShellScreenState extends ConsumerState<EmpresaShellScreen> {
       path: '/empresa/perfil',
     ),
   ];
+
+  /// Ruta anterior: para notar cuándo se VUELVE a esta pantalla (desde el
+  /// detalle o el formulario) y refrescar al instante.
+  String? _rutaAnterior;
+
+  /// Último refresco automático. Entre recargas automáticas pasan al menos 5 s.
+  DateTime _ultimoRefresco = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Sondeo de 45 s. Se cancela al salir de la pantalla y solo actúa con
+  /// "Mis retos" visible y la app en primer plano.
+  Timer? _sondeo;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _sondeo = Timer.periodic(const Duration(seconds: 45), (_) {
+      if (!_enPantallaDeRetos) return;
+      _refrescarSiToca();
+    });
+  }
+
+  @override
+  void dispose() {
+    _sondeo?.cancel();
+    _sondeo = null;
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Al volver la app (o la pestaña) a primer plano, pon los datos al día.
+    if (state == AppLifecycleState.resumed) _refrescarSiToca(forzar: true);
+  }
+
+  bool get _enPantallaDeRetos => _indiceRuta == 1;
+
+  /// Refresco silencioso con un mínimo de 5 s entre recargas automáticas.
+  ///
+  /// Nunca dispara otra recarga: solo lee y reescribe estado.
+  void _refrescarSiToca({bool forzar = false}) {
+    if (!mounted) return;
+    final ahora = DateTime.now();
+    if (!forzar &&
+        ahora.difference(_ultimoRefresco).inSeconds < 5) {
+      return;
+    }
+    _ultimoRefresco = ahora;
+    refrescarDatosEmpresa(ref);
+  }
 
   Future<void> _onSelect(int index) async {
     if (index < 0 || index >= _destinations.length) return;
@@ -145,6 +200,16 @@ class _EmpresaShellScreenState extends ConsumerState<EmpresaShellScreen> {
     final pendientes = ref.watch(_pendientesProvider);
     // Pestaña activa según la URL (ver [_indiceRuta]).
     final indice = _indiceRuta;
+    final ruta = _rutaActual;
+
+    // Al volver desde el detalle o el formulario, la lista y los contadores se
+    // ponen al día sin refrescar a mano ni perder el scroll.
+    if (_rutaAnterior != null && _rutaAnterior != ruta) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _refrescarSiToca(forzar: true);
+      });
+    }
+    _rutaAnterior = ruta;
 
     return Scaffold(
       backgroundColor: AppColors.cream,

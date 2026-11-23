@@ -14,6 +14,7 @@ import '../../../models/reto.dart';
 import '../../../models/reto_empresa.dart';
 import '../../../utils/fecha_es.dart';
 import '../../../utils/construir_cambios_reto.dart';
+import 'empresa_refresco.dart';
 import 'widgets/pregunta_reto_card.dart';
 import 'widgets/preguntas_sugeridas_sheet.dart';
 import '../widgets/rumbo_card.dart';
@@ -1099,6 +1100,10 @@ class _EmpresaFormScreenState extends ConsumerState<EmpresaFormScreen> {
           ? 'Cambios guardados'
           : (publicar ? 'Reto publicado' : 'Borrador guardado'),
     );
+    // Refresca la lista, los contadores y el detalle ANTES de volver: el reto
+    // nuevo/editado tiene que aparecer al instante, sin refrescar a mano.
+    await refrescarDatosEmpresa(ref, retoId: widget.retoId);
+    if (!mounted) return;
     // Al editar se vuelve al detalle del reto, con los datos ya cargados.
     if (editando && widget.retoId != null) {
       context.go('/empresa/retos/${widget.retoId}');
