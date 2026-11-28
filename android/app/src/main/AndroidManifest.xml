@@ -1,9 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sin INTERNET la app no llega a Supabase: el APK de release se quedaba
+         sin este permiso (antes solo estaba en debug/profile). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
-        android:label="unimet_app"
+        android:label="RUMBO"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

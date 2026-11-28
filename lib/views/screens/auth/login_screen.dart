@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../../config/router/app_router.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../utils/validators.dart';
+import '../../auth/widgets/password_field.dart';
+import '../../widgets/app_snack.dart';
 
 /// Pantalla de inicio de sesión.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -19,7 +21,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
-  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -43,8 +44,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (formState.status == AuthStatus.success) {
       context.go(AppRoutes.home);
     } else if (formState.status == AuthStatus.error) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(formState.errorMessage ?? 'Error al iniciar sesión')),
+      AppSnack.error(
+        context,
+        formState.errorMessage ?? 'Error al iniciar sesión',
       );
     }
   }
@@ -101,25 +103,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 16),
 
                 // ─── Password ───────────────────────────────────
-                TextFormField(
+                // UN SOLO campo de contraseña para login y registro: conserva
+                // el foco y el cursor al pulsar el ojito (en web el motor
+                // reconstruye el <input> al cambiar `obscureText`).
+                PasswordField(
                   controller: _passwordCtrl,
-                  obscureText: _obscurePassword,
+                  label: 'Contraseña',
                   textInputAction: TextInputAction.done,
                   validator: Validators.password,
                   onFieldSubmitted: (_) => _submit(),
-                  decoration: InputDecoration(
-                    labelText: 'Contraseña',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                      onPressed: () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
-                    ),
-                  ),
                 ),
                 const SizedBox(height: 8),
 
@@ -183,4 +175,3 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 }
-

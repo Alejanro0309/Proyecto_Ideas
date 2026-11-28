@@ -12,3 +12,6 @@ build/
 # Herramientas auxiliares locales
 .agents/
 .aider-desk/
+
+# Sesiones del compilador Kotlin de Gradle (se generan en android/.kotlin)
+android/.kotlin/

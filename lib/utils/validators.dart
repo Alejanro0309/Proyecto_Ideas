@@ -2,6 +2,11 @@
 class Validators {
   Validators._();
 
+  /// Máximo de caracteres de una contraseña. Se valida AL ENVIAR, no con un
+  /// `inputFormatter`: limitar la entrada rechaza teclas y en Android deja el
+  /// campo desincronizado y pegado.
+  static const int longitudMaximaContrasena = 72;
+
   static const _unimetDomain = 'correo.unimet.edu.ve';
 
   /// Valida correo electrónico con dominio Unimet.
@@ -27,6 +32,9 @@ class Validators {
     }
     if (value.length < 8) {
       return 'Mínimo 8 caracteres';
+    }
+    if (value.length > longitudMaximaContrasena) {
+      return 'Máximo $longitudMaximaContrasena caracteres';
     }
     if (!RegExp(r'[A-Z]').hasMatch(value)) {
       return 'Incluye al menos una letra mayúscula';
@@ -62,4 +70,3 @@ class Validators {
     return null;
   }
 }
-

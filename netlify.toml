@@ -1,0 +1,36 @@
+# Despliegue en Netlify (SPA Flutter).
+#
+# `web/_headers` no llega solo al directorio publicado: hay que copiarlo a
+# build/web después de compilar. Sin esta copia Netlify ignora las cabeceras y
+# el service worker puede servir una versión vieja de index.html.
+[build]
+  command = "flutter build web && cp web/_headers build/web/_headers"
+  publish = "build/web"
+
+# Redirecciones de la SPA (equivalente a web/_redirects).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Cabeceras anti-caché para los archivos que cambian en cada despliegue.
+# Así el navegador nunca se queda con una mezcla de dos versiones.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/flutter_service_worker.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/flutter_bootstrap.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/version.json"
+  [headers.values]
+    Cache-Control = "no-cache"

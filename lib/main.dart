@@ -1,14 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'config/theme/app_theme.dart';
+import 'core/theme/app_theme.dart' as rumbo;
 import 'config/router/app_router.dart';
+import 'config/router/router_contexto.dart';
 import 'config/app_constants.dart';
+import 'controllers/auth_session_sync.dart';
+import 'core/build_info.dart';
+import 'controllers/reto_logos_controller.dart';
+import 'views/widgets/realtime_snackbars.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Sello de compilación: una sola línea en la consola al arrancar. No se
+  // muestra en la interfaz; sirve para saber qué versión corre cada sitio.
+  debugPrint(buildIdTexto);
+
+  // Inicializar los nombres de fecha en español ("20 oct", "dic", etc.).
+  // Sin esto, DateFormat('d MMM', 'es') lanza LocaleDataException en cada
+  // tarjeta de reto (pedido en explorar_retos_fullstack.md, sección 4).
+  try {
+    await initializeDateFormatting('es', null);
+  } catch (e) {
+    debugPrint('No se pudieron cargar los datos de fecha en español: $e');
+  }
 
   // Personalizar el widget de error para que en producción (Netlify)
   // nunca se muestre la "pantalla gris" vacía, sino el motivo del fallo.
@@ -82,18 +102,67 @@ Future<void> main() async {
   runApp(const ProviderScope(child: UnimetApp()));
 }
 
-class UnimetApp extends StatelessWidget {
+class UnimetApp extends ConsumerStatefulWidget {
   const UnimetApp({super.key});
 
   @override
+  ConsumerState<UnimetApp> createState() => _UnimetAppState();
+}
+
+class _UnimetAppState extends ConsumerState<UnimetApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Al volver a la pestaña o a la app, revalida los logos en segundo plano
+    // (se sigue mostrando lo que ya había hasta que llega lo nuevo).
+    if (state == AppLifecycleState.resumed) {
+      ref.read(retoLogosProvider.notifier).revalidar();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: AppConstants.appName,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.light, // Modo claro por defecto para consistencia visual
-      routerConfig: appRouter,
+    // Limpia los datos del usuario anterior al cambiar de cuenta y mantiene al
+    // día el contexto que usa el `redirect` del router.
+    return RouterContextSync(
+      child: AuthSessionSync(
+        child: MaterialApp.router(
+        title: AppConstants.appName,
+        debugShowCheckedModeBanner: false,
+        theme: rumbo.buildRumboTheme(),
+        darkTheme: rumbo.buildRumboTheme(),
+        themeMode:
+            ThemeMode.light, // Modo claro por defecto para consistencia visual
+        // Localizaciones en español: sin esto, `showDatePicker(locale: 'es')`
+        // lanza "No MaterialLocalizations found" y rompe la pantalla en web.
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [
+          Locale('es'),
+          Locale('en'),
+        ],
+        locale: const Locale('es'),
+        routerConfig: appRouter,
+        // Avisos de Realtime (SnackBar con acción "Ver") en toda la app.
+          builder: (context, child) =>
+              RealtimeSnackbars(child: child ?? const SizedBox.shrink()),
+        ),
+      ),
     );
   }
 }
