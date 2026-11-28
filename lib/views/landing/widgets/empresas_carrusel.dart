@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -6,26 +7,25 @@ import '../../../core/theme/app_colors.dart';
 /// una sola línea: (nombre legible, ruta del asset).
 const List<(String, String)> kEmpresasCarrusel = <(String, String)>[
   ('Empresas Polar', 'assets/logos_empresas/polar.png'),
-  ('Banesco', 'assets/logos_empresas/banesco.png'),
   ('Banco Mercantil', 'assets/logos_empresas/mercantil.png'),
   ('BBVA Provincial', 'assets/logos_empresas/provincial.png'),
   ('Digitel', 'assets/logos_empresas/digitel.png'),
   ('Movilnet', 'assets/logos_empresas/movilnet.png'),
   ('Farmatodo', 'assets/logos_empresas/farmatodo.png'),
-  ('Locatel', 'assets/logos_empresas/locatel.png'),
   ('Plumrose', 'assets/logos_empresas/plumrose.png'),
   ('Cervecería Regional', 'assets/logos_empresas/regional.png'),
-  ('Bancaribe', 'assets/logos_empresas/bancaribe.png'),
   ('Ron Santa Teresa', 'assets/logos_empresas/santateresa.png'),
 ];
 
 /// Velocidad constante, en píxeles por segundo.
 const double kVelocidadCarrusel = 45;
 
-/// Los 12 PNG aún no están en `assets/logos_empresas/`. Mientras no estén,
-/// el carrusel no se monta: no se pinta ningún logo falso ni hay 404.
-/// Se pone en true cuando se copian los archivos y se recompila.
-const bool kLogosEmpresasListos = false;
+/// Los PNG ya están en `assets/logos_empresas/`.
+const bool kLogosEmpresasListos = true;
+
+/// La app se publica en web; en los tests de VM las filas quedan quietas para
+/// que `pumpAndSettle` pueda terminar.
+const bool kAnimarCarrusel = kIsWeb && kLogosEmpresasListos;
 
 /// Duración del [AnimationController]. El desplazamiento se calcula como
 /// `value * duración * velocidad`, así la velocidad no depende del ancho.
@@ -51,7 +51,7 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
       vsync: this,
       duration: const Duration(seconds: kDuracionCarruselSegundos),
     );
-    if (!kLogosEmpresasListos) return;
+    if (!kAnimarCarrusel) return;
     _controller.repeat();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -82,7 +82,7 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
     final mitad = (kEmpresasCarrusel.length / 2).ceil();
     final fila1 = kEmpresasCarrusel.sublist(0, mitad);
     final fila2 = kEmpresasCarrusel.sublist(mitad);
-    final mover = !MediaQuery.disableAnimationsOf(context);
+    final mover = kAnimarCarrusel && !MediaQuery.disableAnimationsOf(context);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 40),
@@ -154,8 +154,9 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
                     ).createShader(bounds),
                     blendMode: BlendMode.dstIn,
                     child: ClipRect(
-                      child: UnconstrainedBox(
+                      child: OverflowBox(
                         alignment: Alignment.centerLeft,
+                        maxWidth: double.infinity,
                         child: AnimatedBuilder(
                           animation: _controller,
                           builder: (context, child) {
