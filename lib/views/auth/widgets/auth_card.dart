@@ -252,7 +252,7 @@ class _AuthCardState extends ConsumerState<AuthCard> {
                   if (Breakpoints.deAncho(MediaQuery.sizeOf(context).width) !=
                       TipoPantalla.compacto) ...[
                     const SizedBox(width: 8),
-                    const RumboLogo(pill: true),
+                    const RumboLogo(pill: true, height: 36),
                   ],
                 ],
               ),

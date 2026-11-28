@@ -5,7 +5,12 @@ import 'package:flutter/material.dart';
 /// `pill` lo envuelve en una píldora blanca para que las letras azul marino
 /// se lean sobre fondos oscuros.
 class RumboLogo extends StatelessWidget {
-  const RumboLogo({super.key, this.pill = false, this.height = 28});
+  const RumboLogo({
+    super.key,
+    this.pill = false,
+    this.height = 28,
+    this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+  });
 
   static const String assetRuta =
       'assets/images/RUMBO_logo_opcion_2_eslogan.png';
@@ -15,6 +20,9 @@ class RumboLogo extends StatelessWidget {
 
   /// Altura del logo. El ancho sale de la proporción 3:1 del archivo.
   final double height;
+
+  /// Padding de la píldora (se agranda junto con el logo en el login).
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +38,7 @@ class RumboLogo extends StatelessWidget {
     if (!pill) return logo;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: padding,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(999),
