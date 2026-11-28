@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +28,13 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
   String? _cameraError;
   String? _formError;
 
+  Timer? _reinicioTimer;
+  Timer? _esperaTimer;
+  bool _reiniciando = false;
+  bool _saliendo = false;
+  int _fallosConsecutivos = 0;
+  static const int _maxFallos = 3;
+
   final _cedulaCtrl = TextEditingController();
   final _nameCtrl = TextEditingController();
 
@@ -38,9 +47,11 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
     });
   }
 
-  Future<void> _initCamera() async {
+  /// Crea e inicia la cámara. Devuelve true si quedó lista.
+  Future<bool> _initCamera() async {
     try {
       final cameras = await availableCameras();
+      if (_saliendo || !mounted || cameras.isEmpty) return false;
       final back = cameras.firstWhere(
         (c) => c.lensDirection == CameraLensDirection.back,
         orElse: () => cameras.first,
@@ -48,15 +59,76 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
       final ctrl =
           CameraController(back, ResolutionPreset.high, enableAudio: false);
       await ctrl.initialize();
-      if (!mounted) {
+      if (!mounted || _saliendo) {
         await ctrl.dispose();
-        return;
+        return false;
       }
-      setState(() => _camera = ctrl);
+      setState(() {
+        _camera = ctrl;
+        _cameraError = null;
+      });
+      return true;
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || _saliendo) return false;
       setState(() => _cameraError =
           'No se pudo abrir la cámara. Revisa que hayas dado el permiso.');
+      return false;
+    }
+  }
+
+  /// Detiene la cámara y libera el controlador/stream.
+  Future<void> _detenerCamara() async {
+    final cam = _camera;
+    _camera = null;
+    if (cam == null) return;
+    try {
+      if (cam.value.isStreamingImages) await cam.stopImageStream();
+    } catch (_) {}
+    try {
+      await cam.dispose();
+    } catch (_) {}
+  }
+
+  /// Reinicio INTERNO del escáner: nunca recarga la página.
+  Future<void> reiniciarEscaner() async {
+    if (_reiniciando || _saliendo || !mounted) return;
+    _reiniciando = true;
+    _reinicioTimer?.cancel();
+    _esperaTimer?.cancel();
+    await _detenerCamara();
+    // Limpia el frame anterior y el resultado del último intento.
+    ref.read(scannerControllerProvider.notifier).reset();
+    if (!mounted || _saliendo) {
+      _reiniciando = false;
+      return;
+    }
+    setState(() {});
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (!mounted || _saliendo) {
+      _reiniciando = false;
+      return;
+    }
+    await _initCamera();
+    if (mounted) setState(() => _reiniciando = false);
+  }
+
+  /// Sale del escáner apagando primero la cámara y cancelando todo.
+  Future<void> _salir() async {
+    if (_saliendo) return;
+    _saliendo = true;
+    _reinicioTimer?.cancel();
+    _esperaTimer?.cancel();
+    await _detenerCamara();
+    if (!mounted) return;
+    bool hayAtras = false;
+    try {
+      hayAtras = context.canPop();
+    } catch (_) {}
+    if (hayAtras) {
+      context.pop();
+    } else {
+      // No hay pantalla anterior: principal del estudiante.
+      context.go(AppRoutes.panel);
     }
   }
 
@@ -132,7 +204,10 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
 
   @override
   void dispose() {
-    _camera?.dispose();
+    _saliendo = true;
+    _reinicioTimer?.cancel();
+    _esperaTimer?.cancel();
+    _detenerCamara();
     _cedulaCtrl.dispose();
     _nameCtrl.dispose();
     super.dispose();
@@ -143,30 +218,59 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
     ref.listen<ScannerState>(scannerControllerProvider, (prev, next) {
       final data = next.scannedData;
       if (data != null && prev?.scannedData != data) {
+        // Un carnet leído bien reinicia el contador de fallos.
+        _fallosConsecutivos = 0;
+        _reinicioTimer?.cancel();
         _cedulaCtrl.text = data.formattedCedula;
         _nameCtrl.text = data.name ?? '';
         _formError = null;
       }
       if (prev?.isFlashOn != next.isFlashOn) _applyFlash(next.isFlashOn);
+
+      // Nuevo error al leer: deja el mensaje 1.2 s y reinicia el visor.
+      if (next.errorMessage != null &&
+          prev?.errorMessage == null &&
+          next.scannedData == null) {
+        _fallosConsecutivos++;
+        _reinicioTimer?.cancel();
+        if (_fallosConsecutivos < _maxFallos) {
+          _reinicioTimer = Timer(const Duration(milliseconds: 1200), () {
+            if (!mounted || _saliendo) return;
+            reiniciarEscaner();
+          });
+        } else {
+          // Tres fallos: NO se reinicia solo; se ofrece "Reintentar".
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) setState(() {});
+          });
+        }
+      }
     });
 
     final state = ref.watch(scannerControllerProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Verificar carnet'),
-        actions: [
-          if (state.scannedData == null)
-            IconButton(
-              tooltip: 'Linterna',
-              icon: Icon(state.isFlashOn ? Icons.flash_on : Icons.flash_off),
-              onPressed: () =>
-                  ref.read(scannerControllerProvider.notifier).toggleFlash(),
-            ),
-        ],
-      ),
-      body: SafeArea(
-        child: state.scannedData == null ? _viewfinder(state) : _form(state),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop || _saliendo) return;
+        _salir();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Verificar carnet'),
+          actions: [
+            if (state.scannedData == null)
+              IconButton(
+                tooltip: 'Linterna',
+                icon: Icon(state.isFlashOn ? Icons.flash_on : Icons.flash_off),
+                onPressed: () =>
+                    ref.read(scannerControllerProvider.notifier).toggleFlash(),
+              ),
+          ],
+        ),
+        body: SafeArea(
+          child: state.scannedData == null ? _viewfinder(state) : _form(state),
+        ),
       ),
     );
   }
@@ -175,12 +279,24 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
     final cam = _camera;
     if (cam == null) {
       return Center(
-        child: _cameraError != null
-            ? Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(_cameraError!, textAlign: TextAlign.center),
-              )
-            : const CircularProgressIndicator(),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_cameraError != null)
+                Text(_cameraError!, textAlign: TextAlign.center)
+              else if (!_reiniciando)
+                const CircularProgressIndicator(),
+              if (_cameraError != null)
+                TextButton.icon(
+                  onPressed: _reiniciando ? null : reiniciarEscaner,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Reintentar'),
+                ),
+            ],
+          ),
+        ),
       );
     }
     return Column(
@@ -207,6 +323,24 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
                   ),
                 ),
               ),
+              // Flecha atrás sobre la cámara, con círculo semitransparente.
+              Positioned(
+                top: 12,
+                left: 12,
+                child: Material(
+                  color: Colors.black54,
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: IconButton(
+                    icon: const Icon(Icons.arrow_back_rounded,
+                        color: Colors.white),
+                    tooltip: 'Volver',
+                    constraints: const BoxConstraints.tightFor(
+                        width: 48, height: 48),
+                    onPressed: _salir,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -217,11 +351,21 @@ class _CarnetScanScreenState extends ConsumerState<CarnetScanScreen> {
               if (state.errorMessage != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    state.errorMessage!,
-                    textAlign: TextAlign.center,
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.error),
+                  child: Column(
+                    children: [
+                      Text(
+                        state.errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.error),
+                      ),
+                      if (_fallosConsecutivos >= _maxFallos)
+                        TextButton.icon(
+                          onPressed: _reiniciando ? null : reiniciarEscaner,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Reintentar'),
+                        ),
+                    ],
                   ),
                 ),
               const Text(
