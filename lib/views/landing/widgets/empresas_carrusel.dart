@@ -22,6 +22,11 @@ const List<(String, String)> kEmpresasCarrusel = <(String, String)>[
 /// Velocidad constante, en píxeles por segundo.
 const double kVelocidadCarrusel = 45;
 
+/// Los 12 PNG aún no están en `assets/logos_empresas/`. Mientras no estén,
+/// el carrusel no se monta: no se pinta ningún logo falso ni hay 404.
+/// Se pone en true cuando se copian los archivos y se recompila.
+const bool kLogosEmpresasListos = false;
+
 /// Duración del [AnimationController]. El desplazamiento se calcula como
 /// `value * duración * velocidad`, así la velocidad no depende del ancho.
 const int kDuracionCarruselSegundos = 100;
@@ -45,7 +50,9 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: kDuracionCarruselSegundos),
-    )..repeat();
+    );
+    if (!kLogosEmpresasListos) return;
+    _controller.repeat();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -63,7 +70,9 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
 
   @override
   Widget build(BuildContext context) {
-    if (kEmpresasCarrusel.isEmpty) return const SizedBox.shrink();
+    if (!kLogosEmpresasListos || kEmpresasCarrusel.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     final esEscritorio = MediaQuery.sizeOf(context).width >= 900;
     final anchoLogo = esEscritorio ? 150.0 : 110.0;
@@ -130,34 +139,44 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
                   ],
                 );
 
-                return ShaderMask(
-                  shaderCallback: (bounds) => const LinearGradient(
-                    colors: [
-                      Colors.transparent,
-                      Colors.black,
-                      Colors.black,
-                      Colors.transparent,
-                    ],
-                    stops: [0, 0.09, 0.91, 1],
-                  ).createShader(bounds),
-                  blendMode: BlendMode.dstIn,
-                  child: AnimatedBuilder(
-                    animation: _controller,
-                    builder: (context, child) {
-                      var dx = 0.0;
-                      if (mover) {
-                        final recorrido =
-                            _controller.value * kDuracionCarruselSegundos *
-                                kVelocidadCarrusel;
-                        final d = recorrido % anchoConjunto;
-                        dx = aLaIzquierda ? -d : d - anchoConjunto;
-                      }
-                      return Transform.translate(
-                        offset: Offset(dx, 0),
-                        child: child,
-                      );
-                    },
-                    child: RepaintBoundary(child: contenido),
+                return SizedBox(
+                  width: ancho,
+                  height: altoLogo,
+                  child: ShaderMask(
+                    shaderCallback: (bounds) => const LinearGradient(
+                      colors: [
+                        Colors.transparent,
+                        Colors.black,
+                        Colors.black,
+                        Colors.transparent,
+                      ],
+                      stops: [0, 0.09, 0.91, 1],
+                    ).createShader(bounds),
+                    blendMode: BlendMode.dstIn,
+                    child: ClipRect(
+                      child: UnconstrainedBox(
+                        alignment: Alignment.centerLeft,
+                        child: AnimatedBuilder(
+                          animation: _controller,
+                          builder: (context, child) {
+                            var dx = 0.0;
+                            if (mover) {
+                              final recorrido =
+                                  _controller.value *
+                                  kDuracionCarruselSegundos *
+                                  kVelocidadCarrusel;
+                              final d = recorrido % anchoConjunto;
+                              dx = aLaIzquierda ? -d : d - anchoConjunto;
+                            }
+                            return Transform.translate(
+                              offset: Offset(dx, 0),
+                              child: child,
+                            );
+                          },
+                          child: RepaintBoundary(child: contenido),
+                        ),
+                      ),
+                    ),
                   ),
                 );
               };
