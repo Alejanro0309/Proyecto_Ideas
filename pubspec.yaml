@@ -65,6 +65,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/logos_empresas/
     - assets/fonts/
     - .env
 
