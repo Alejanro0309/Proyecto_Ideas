@@ -37,7 +37,14 @@ void main() {
       (tester) async {
     final router = _router();
     await tester.pumpWidget(
-      ProviderScope(child: MaterialApp.router(routerConfig: router)),
+      ProviderScope(
+        overrides: [
+          // Antes el provider devolvía estos datos solo en debug; ahora el
+          // test los inyecta explícitamente para probar la pantalla llena.
+          notificacionesProvider.overrideWith((ref) async => kNotificaciones),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
     );
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
@@ -62,7 +69,14 @@ void main() {
       (tester) async {
     final router = _router(ubicacionInicial: '/notificaciones');
     await tester.pumpWidget(
-      ProviderScope(child: MaterialApp.router(routerConfig: router)),
+      ProviderScope(
+        overrides: [
+          // Antes el provider devolvía estos datos solo en debug; ahora el
+          // test los inyecta explícitamente para probar la pantalla llena.
+          notificacionesProvider.overrideWith((ref) async => kNotificaciones),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
     );
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
@@ -76,7 +90,14 @@ void main() {
       (tester) async {
     final router = _router(ubicacionInicial: '/notificaciones');
     await tester.pumpWidget(
-      ProviderScope(child: MaterialApp.router(routerConfig: router)),
+      ProviderScope(
+        overrides: [
+          // Antes el provider devolvía estos datos solo en debug; ahora el
+          // test los inyecta explícitamente para probar la pantalla llena.
+          notificacionesProvider.overrideWith((ref) async => kNotificaciones),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
     );
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
