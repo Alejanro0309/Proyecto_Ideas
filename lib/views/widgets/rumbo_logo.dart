@@ -10,10 +10,13 @@ class RumboLogo extends StatelessWidget {
     this.pill = false,
     this.height = 28,
     this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    this.universidad = false,
   });
 
   static const String assetRuta =
       'assets/images/RUMBO_logo_opcion_2_eslogan.png';
+  static const String assetUniversidad = 'assets/images/unimet.png';
+  static const double proporcionUniversidad = 2.485;
 
   /// true → píldora blanca (fondos oscuros / barras superiores).
   final bool pill;
@@ -23,6 +26,9 @@ class RumboLogo extends StatelessWidget {
 
   /// Padding de la píldora (se agranda junto con el logo en el login).
   final EdgeInsetsGeometry padding;
+
+  /// true → universidad a la izquierda, del mismo alto que RUMBO.
+  final bool universidad;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +41,25 @@ class RumboLogo extends StatelessWidget {
       semanticLabel: 'RUMBO',
     );
 
-    if (!pill) return logo;
+    final contenido = universidad
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                assetUniversidad,
+                height: height,
+                width: height * proporcionUniversidad,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                semanticLabel: 'Universidad Metropolitana',
+              ),
+              const SizedBox(width: 10),
+              logo,
+            ],
+          )
+        : logo;
+
+    if (!pill) return contenido;
 
     return Container(
       padding: padding,
@@ -43,9 +67,7 @@ class RumboLogo extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: logo,
+      child: contenido,
     );
   }
 }
-
-

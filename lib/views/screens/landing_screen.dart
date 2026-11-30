@@ -83,7 +83,7 @@ class _LandingScreenState extends State<LandingScreen> {
                     context.go(AppRoutes.login);
                   }
                 },
-                logo: const RumboLogo(pill: true),
+                logo: const RumboLogo(pill: true, universidad: true),
               ),
             ),
             SliverToBoxAdapter(
