@@ -3,24 +3,19 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 
-/// Única lista de empresas del carrusel. Para agregar o quitar una, se cambia
-/// una sola línea: (nombre legible, ruta del asset).
+/// Única lista de logos del carrusel. Para agregar o quitar uno se cambia una
+/// sola línea: (nombre legible, ruta del asset).
 const List<(String, String)> kEmpresasCarrusel = <(String, String)>[
-  ('Empresas Polar', 'assets/logos_empresas/polar.png'),
-  ('Banco Mercantil', 'assets/logos_empresas/mercantil.png'),
-  ('BBVA Provincial', 'assets/logos_empresas/provincial.png'),
-  ('Digitel', 'assets/logos_empresas/digitel.png'),
-  ('Movilnet', 'assets/logos_empresas/movilnet.png'),
-  ('Farmatodo', 'assets/logos_empresas/farmatodo.png'),
-  ('Plumrose', 'assets/logos_empresas/plumrose.png'),
-  ('Cervecería Regional', 'assets/logos_empresas/regional.png'),
-  ('Ron Santa Teresa', 'assets/logos_empresas/santateresa.png'),
+  ('Bone Appétit', 'assets/images/bone_appetit.png'),
 ];
+
+/// Proporción del logo de Bone Appétit (1265x722).
+const double kProporcionLogoCarrusel = 1.752;
 
 /// Velocidad constante, en píxeles por segundo.
 const double kVelocidadCarrusel = 45;
 
-/// Los PNG ya están en `assets/logos_empresas/`.
+/// Los PNG están en `assets/images/`.
 const bool kLogosEmpresasListos = true;
 
 /// La app se publica en web; en los tests de VM las filas quedan quietas para
@@ -30,6 +25,16 @@ const bool kAnimarCarrusel = kIsWeb && kLogosEmpresasListos;
 /// Duración del [AnimationController]. El desplazamiento se calcula como
 /// `value * duración * velocidad`, así la velocidad no depende del ancho.
 const int kDuracionCarruselSegundos = 100;
+
+/// Escala de grises real (luminancia) con opacidad 0.75. A diferencia de
+/// `BlendMode.srcIn`, conserva el dibujo interno del logo en vez de pintar de
+/// un solo tono todo lo opaco.
+const List<double> kFiltroGrisCarrusel = <double>[
+  0.299, 0.587, 0.114, 0.0, 0.0,
+  0.299, 0.587, 0.114, 0.0, 0.0,
+  0.299, 0.587, 0.114, 0.0, 0.0,
+  0.0, 0.0, 0.0, 0.75, 0.0,
+];
 
 /// Carrusel de dos filas en direcciones opuestas para la landing.
 class EmpresasCarrusel extends StatefulWidget {
@@ -75,13 +80,15 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
     }
 
     final esEscritorio = MediaQuery.sizeOf(context).width >= 900;
-    final anchoLogo = esEscritorio ? 150.0 : 110.0;
-    final altoLogo = esEscritorio ? 56.0 : 44.0;
-    final separacion = esEscritorio ? 48.0 : 32.0;
+    final altoLogo = esEscritorio ? 64.0 : 48.0;
+    final anchoLogo = altoLogo * kProporcionLogoCarrusel;
+    final separacion = esEscritorio ? 160.0 : 110.0;
     final paso = anchoLogo + separacion;
-    final mitad = (kEmpresasCarrusel.length / 2).ceil();
-    final fila1 = kEmpresasCarrusel.sublist(0, mitad);
-    final fila2 = kEmpresasCarrusel.sublist(mitad);
+    final fila1 = kEmpresasCarrusel;
+    // Con un solo logo, las dos filas muestran el mismo conjunto.
+    final fila2 = kEmpresasCarrusel.length > 1
+        ? kEmpresasCarrusel.sublist((kEmpresasCarrusel.length / 2).ceil())
+        : kEmpresasCarrusel;
     final mover = kAnimarCarrusel && !MediaQuery.disableAnimationsOf(context);
 
     return Padding(
@@ -104,7 +111,11 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
           LayoutBuilder(
             builder: (context, constraints) {
               final ancho = constraints.maxWidth;
-              final fila = (List<(String, String)> logos, bool aLaIzquierda) {
+              final fila = (
+                List<(String, String)> logos,
+                bool aLaIzquierda,
+                double desfase,
+              ) {
                 final anchoConjunto = paso * logos.length;
                 final repeticiones =
                     (ancho / anchoConjunto).ceil() + 2;
@@ -119,9 +130,8 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
                           child: Padding(
                             padding: EdgeInsets.only(right: separacion),
                             child: ColorFiltered(
-                              colorFilter: ColorFilter.mode(
-                                Colors.black.withValues(alpha: 0.75),
-                                BlendMode.srcIn,
+                              colorFilter: const ColorFilter.matrix(
+                                kFiltroGrisCarrusel,
                               ),
                               child: Image.asset(
                                 logo.$2,
@@ -168,6 +178,7 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
                                   kVelocidadCarrusel;
                               final d = recorrido % anchoConjunto;
                               dx = aLaIzquierda ? -d : d - anchoConjunto;
+                              dx += desfase;
                             }
                             return Transform.translate(
                               offset: Offset(dx, 0),
@@ -184,9 +195,10 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
 
               return Column(
                 children: [
-                  fila(fila1, true),
+                  fila(fila1, true, 0),
                   const SizedBox(height: 24),
-                  fila(fila2, false),
+                  // Media separación de desfase para que no queden en columnas.
+                  fila(fila2, false, -separacion / 2),
                 ],
               );
             },
