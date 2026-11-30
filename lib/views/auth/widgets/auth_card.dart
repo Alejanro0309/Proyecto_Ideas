@@ -254,7 +254,7 @@ class _AuthCardState extends ConsumerState<AuthCard> {
                     const SizedBox(width: 8),
                     RumboLogo(
                       pill: true,
-                      height: 36,
+                      height: 42,
                       universidad: widget.isRegisterMode,
                     ),
                   ],

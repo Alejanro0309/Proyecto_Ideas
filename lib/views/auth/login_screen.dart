@@ -102,10 +102,10 @@ class _SidePanel extends StatelessWidget {
       child: Center(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // El oficial es 3:1; la píldora crece con él y nunca pasa del
-            // 80 % del ancho útil del panel.
-            final alto =
-                ((constraints.maxWidth * 0.8 - 48) / 3).clamp(36.0, 120.0);
+            // El oficial es 3:1; el padding crece con él. Tope: 75 % del
+            // ancho del panel (el LayoutBuilder mide solo el contenido).
+            final anchoPanel = constraints.maxWidth + 96;
+            final alto = (anchoPanel * 0.75 / 3.4).clamp(36.0, 200.0);
             return RumboLogo(
               pill: true,
               height: alto,
