@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../widgets/adaptive_nav.dart';
 import '../widgets/rumbo_logo.dart';
 import '../landing/widgets/como_funciona_section.dart';
+import '../landing/widgets/empresas_carrusel.dart';
 import '../landing/widgets/final_cta_banner.dart';
 import '../landing/widgets/hero_section.dart';
 import '../landing/widgets/landing_footer.dart';
@@ -82,7 +83,7 @@ class _LandingScreenState extends State<LandingScreen> {
                     context.go(AppRoutes.login);
                   }
                 },
-                logo: const RumboLogo(pill: true),
+                logo: const RumboLogo(pill: true, universidad: true),
               ),
             ),
             SliverToBoxAdapter(
@@ -92,6 +93,7 @@ class _LandingScreenState extends State<LandingScreen> {
                     onEstudianteTap: () => context.go(AppRoutes.login),
                     onEmpresaTap: () => context.go(AppRoutes.login),
                   ),
+                  const EmpresasCarrusel(),
                   RoleCardsSection(
                     sectionKey: _rolesKey,
                     onVerRetos: () => context.go(AppRoutes.login),

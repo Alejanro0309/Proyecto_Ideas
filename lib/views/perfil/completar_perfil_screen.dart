@@ -155,7 +155,7 @@ class _CompletarPerfilScreenState extends ConsumerState<CompletarPerfilScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: RumboLogo()),
+                  const Center(child: RumboLogo(universidad: true)),
                   const SizedBox(height: 16),
                   const Text(
                     'Un último paso',

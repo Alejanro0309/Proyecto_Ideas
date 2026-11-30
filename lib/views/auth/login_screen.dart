@@ -99,30 +99,23 @@ class _SidePanel extends StatelessWidget {
     return Container(
       color: AppColors.navy900,
       padding: const EdgeInsets.all(48),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const RumboLogo(pill: true, height: 36),
-          const SizedBox(height: 40),
-          Text(
-            'Dale un RUMBO a tu talento',
-            style: TextStyle(
-              fontSize: 40,
-              fontWeight: FontWeight.w800,
-              height: 1.1,
-              color: AppColors.white,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Micro-retos hoy, macro-crecimiento mañana.',
-            style: TextStyle(
-              fontSize: 17,
-              color: AppColors.white.withValues(alpha: 0.75),
-            ),
-          ),
-        ],
+      child: Center(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // El oficial es 3:1; el padding crece con él. Tope: 75 % del
+            // ancho del panel (el LayoutBuilder mide solo el contenido).
+            final anchoPanel = constraints.maxWidth + 96;
+            final alto = (anchoPanel * 0.75 / 3.4).clamp(36.0, 200.0);
+            return RumboLogo(
+              pill: true,
+              height: alto,
+              padding: EdgeInsets.symmetric(
+                horizontal: alto * 0.20,
+                vertical: alto * 0.12,
+              ),
+            );
+          },
+        ),
       ),
     );
   }
