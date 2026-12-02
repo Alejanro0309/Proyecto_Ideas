@@ -164,7 +164,7 @@ void main() {
     controller.selection = const TextSelection.collapsed(offset: 30);
     await tester.pump();
 
-    for (var i = 0; i < 20; i++) {
+    for (var i = 0; i < 30; i++) {
       await tester.tap(find.byType(IconButton));
       await tester.pump(const Duration(milliseconds: 80));
       expect(nodo.hasFocus, isTrue, reason: 'Foco perdido en el toque ${i + 1}');
@@ -175,6 +175,140 @@ void main() {
 
     expect(controller.selection.baseOffset, 30,
         reason: 'El cursor se perdió al alternar.');
+  });
+
+testWidgets('Password grande (252) y 30 toques al ojito: texto, cursor y foco',
+      (tester) async {
+    final controller = TextEditingController();
+    final nodo = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(nodo.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PasswordField(
+            controller: controller,
+            label: 'Contraseña',
+            focusNode: nodo,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byType(TextFormField));
+    await tester.pump();
+    await tester.enterText(
+        find.byType(TextFormField), 'A1b2C3d4E5f6' * 21); // 252 caracteres
+    await tester.pump();
+    // Ya NO se limita la entrada: el campo acepta todo y se valida al enviar.
+    expect(controller.text.length, 252);
+
+    // Cursor a mitad de texto.
+    controller.selection = const TextSelection.collapsed(offset: 30);
+    await tester.pump();
+
+    for (var i = 0; i < 30; i++) {
+      await tester.tap(find.byType(IconButton));
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(
+        nodo.hasFocus,
+        isTrue,
+        reason: 'Foco perdido en el toque ${i + 1}',
+      );
+      expect(
+        controller.text.length,
+        252,
+        reason: 'Texto perdido en el toque ${i + 1}',
+      );
+    }
+
+    // 1) Escribir más después de alternar muchas veces.
+    await tester.enterText(find.byType(TextFormField), 'xyz');
+    await tester.pump();
+    expect(controller.text.length, 255);
+
+    // 2) Volver a alternar y seguir escribiendo.
+    await tester.tap(find.byType(IconButton));
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.enterText(find.byType(TextFormField), 'abc');
+    await tester.pump();
+    expect(controller.text.length, 258);
+
+    await tester.pumpAndSettle();
+
+    expect(
+      controller.selection.baseOffset,
+      30,
+      reason: 'El cursor se perdió al alternar.',
+    );
+  });
+
+testWidgets('Password corta (24) y 30 toques al ojito: texto, cursor y foco',
+      (tester) async {
+    final controller = TextEditingController();
+    final nodo = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(nodo.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PasswordField(
+            controller: controller,
+            label: 'Contraseña',
+            focusNode: nodo,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byType(TextFormField));
+    await tester.pump();
+    await tester.enterText(find.byType(TextFormField), 'abc123' * 4); // 24 caracteres
+    await tester.pump();
+    expect(controller.text.length, 24);
+
+    // Cursor al final de texto corto.
+    controller.selection = const TextSelection.collapsed(offset: 24);
+    await tester.pump();
+
+    for (var i = 0; i < 30; i++) {
+      await tester.tap(find.byType(IconButton));
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(
+        nodo.hasFocus,
+        isTrue,
+        reason: 'Foco perdido en el toque ${i + 1}',
+      );
+      expect(
+        controller.text.length,
+        24,
+        reason: 'Texto perdido en el toque ${i + 1}',
+      );
+    }
+
+    // 1) Escribir después de alternar muchas veces.
+    await tester.enterText(find.byType(TextFormField), 'xyz');
+    await tester.pump();
+    expect(controller.text.length, 27);
+
+    // 2) Volver a alternar y seguir escribiendo.
+    await tester.tap(find.byType(IconButton));
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.enterText(find.byType(TextFormField), 'abc');
+    await tester.pump();
+    expect(controller.text.length, 30);
+
+    await tester.pumpAndSettle();
+
+    expect(
+      controller.selection.baseOffset,
+      24,
+      reason: 'El cursor se perdió al alternar.',
+    );
   });
 
   test('Validador y medidor de fortaleza: menos de 5 ms', () {

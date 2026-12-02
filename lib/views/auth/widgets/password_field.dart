@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 /// Campo de contraseña con el "ojito" para mostrar/ocultar.
 ///
@@ -43,19 +42,11 @@ class PasswordField extends StatefulWidget {
 
   final TextEditingController controller;
   final String label;
-
-  /// Nodo de foco del padre. Si no se pasa, el campo crea el suyo.
   final FocusNode? focusNode;
-
   final String? Function(String?)? validator;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onFieldSubmitted;
   final Iterable<String>? autofillHints;
-
-  /// Ayuda FIJA debajo del campo. Ocupa el mismo lugar que el error, así que
-  /// la altura NUNCA cambia cuando la validación pasa de válida a inválida
-  /// (antes el error aparecía en pleno tecleo, cambiaba la altura y el campo se
-  /// bloqueaba al estar enfocado y con el ojo alternado).
   final String? helperText;
 
   @override
@@ -118,8 +109,19 @@ class _PasswordFieldState extends State<PasswordField> {
       );
     }
 
-    // 2) Cambiar el estado.
-    setState(() => _obscure = !_obscure);
+    // 2) Cambiar el estado, conservando el texto y el cursor.
+    //    `obscureText` alternado reconstruye EditableText y pierde el
+    //    TextEditingValue; se vuelve a asignar aquí antes del renderizado.
+    setState(() {
+      _obscure = !_obscure;
+      if (widget.controller.text == texto) {
+        widget.controller.value = TextEditingValue(
+          text: texto,
+          selection: seleccion,
+          composing: TextRange.empty,
+        );
+      }
+    });
     if (!teniaFoco) return;
 
     // 3) Devolver el foco y el cursor. Solo si el texto sigue igual: si el
@@ -155,7 +157,7 @@ class _PasswordFieldState extends State<PasswordField> {
       onFieldSubmitted: widget.onFieldSubmitted,
       decoration: InputDecoration(
         labelText: widget.label,
-        // El helper ocupa el espacio del error: la altura no cambia nunca.
+        // El helper ocupa el espacio del error: la altura NUNCA cambia.
         helperText: widget.helperText,
         prefixIcon: const Icon(Icons.lock_outline),
         suffixIcon: Semantics(
