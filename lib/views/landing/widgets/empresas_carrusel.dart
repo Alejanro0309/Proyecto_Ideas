@@ -86,9 +86,13 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
     final separacion = esEscritorio ? 160.0 : 110.0;
     final paso = anchoLogo + separacion;
     final fila1 = kEmpresasCarrusel;
-    // Con un solo logo, las dos filas muestran el mismo conjunto.
+    // Fila 2: logo segundo primero, luego el primero (dirección opuesta y
+    // desfasada medio conjunto respecto a la fila 1).
     final fila2 = kEmpresasCarrusel.length > 1
-        ? kEmpresasCarrusel.sublist((kEmpresasCarrusel.length / 2).ceil())
+        ? <(String, String)>[
+            ...kEmpresasCarrusel.sublist((kEmpresasCarrusel.length / 2).ceil()),
+            ...kEmpresasCarrusel.sublist(0, (kEmpresasCarrusel.length / 2).ceil()),
+          ]
         : kEmpresasCarrusel;
     final mover = kAnimarCarrusel && !MediaQuery.disableAnimationsOf(context);
 
