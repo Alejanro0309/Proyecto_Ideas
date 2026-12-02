@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 /// sola línea: (nombre legible, ruta del asset).
 const List<(String, String)> kEmpresasCarrusel = <(String, String)>[
   ('Bone Appétit', 'assets/images/bone_appetit.png'),
+  ('Universidad Metropolitana', 'assets/images/unimet.png'),
 ];
 
 /// Proporción del logo de Bone Appétit (1265x722).

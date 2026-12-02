@@ -49,7 +49,7 @@ class AdaptiveNav extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Row(
               children: [
-                const RumboLogo(pill: true, universidad: true),
+                const RumboLogo(pill: true),
                 const SizedBox(width: 24),
                 Expanded(
                   child: Row(
@@ -97,7 +97,7 @@ class BarraSuperiorCompacta extends StatelessWidget {
           child: Row(
             children: [
               const SizedBox(width: 16),
-              const RumboLogo(pill: true, universidad: true),
+              const RumboLogo(pill: true),
               const Spacer(),
               const MenuCuenta(),
               const SizedBox(width: 8),
