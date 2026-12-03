@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
-import '../../config/router/app_router.dart';
-import '../../controllers/auth_controller.dart';
+import '../../../config/router/app_router.dart';
+import '../../../controllers/auth_controller.dart';
+
+import '../../auth/widgets/password_field.dart';
+import '../../widgets/app_snack.dart';
 
 /// Pantalla combinada de inicio de sesión y registro.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -37,11 +41,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
   final _confirmFocus = FocusNode();
+  Timer? _focusRetryTimer;
 
   late bool _esRegistro;
   bool _esEmpresa = false;
-  bool _obscurePassword = true;
-  bool _obscureConfirm = true;
+  String? _passwordError;
+  String? _confirmPasswordError;
   DateTime? _fechaNacimiento;
 
   @override
@@ -71,9 +76,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppSnack.error(context, message);
   }
 
   void _cambiarModo(bool registro) {
@@ -137,9 +140,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     HapticFeedback.lightImpact();
     // No cerrar el teclado aquí: si el login falla, el campo de
     // contraseña debería seguir accesible. Solo cerrarlo si el foco
-    // está en otro campo.
-    final focusNodeActual = FocusScope.of(context).focusNode;
-    if (focusNodeActual != _passwordFocus) {
+    // está en otro campo (verificar que el foco no esté en la contraseña).
+    if (!_passwordFocus.hasFocus) {
       FocusScope.of(context).unfocus();
     }
 
@@ -176,17 +178,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         _cambiarModo(false);
       }
     } else if (formState.status == AuthStatus.error) {
-      _snack(formState.errorMessage ?? 'Ocurrió un error. Intenta de nuevo.');
-      notifier.clearError();
-      _passwordCtrl.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: _passwordCtrl.text.length,
-      );
-      // Restablecer el foco después del frame para que el teclado se
-      // vuelva a mostrar correctamente sin bloquearse.
+      // Mostrar el error como texto fijo debajo del campo, sin Snack ni
+      // limpiar el contenido del campo.
+      _passwordError = formState.errorMessage ?? 'Ocurrió un error. Intenta de nuevo.';
+      if (_esRegistro) {
+        _confirmPasswordError = _passwordError;
+      }
+      // No borrar ni deshabilitar el campo, no crear nueva Key ni resetear el Form.
+      // Solo mantener el foco y el cursor al final.
+      _passwordFocus.requestFocus();
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _passwordFocus.requestFocus();
+        if (mounted && !_passwordFocus.hasFocus) {
+          _passwordFocus.requestFocus();
+        }
       });
+      if (!_passwordFocus.hasFocus) {
+        _focusRetryTimer?.cancel();
+        _focusRetryTimer = Timer(const Duration(milliseconds: 50), () {
+          if (mounted && !_passwordFocus.hasFocus) {
+            _passwordFocus.requestFocus();
+          }
+        });
+      }
     }
   }
 
@@ -217,273 +230,246 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final isLoading = formState.status == AuthStatus.loading;
 
     return Scaffold(
-      appBar: AppBar(),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: AutofillGroup(
+        appBar: AppBar(),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Form(
               key: _formKey,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 8),
-                  Text(
-                    _esRegistro ? 'Crear cuenta' : 'Iniciar sesión',
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineMedium
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _esRegistro
-                        ? (_esEmpresa
-                            ? 'Regístrate como empresa'
-                            : 'Regístrate con tu correo $_dominio')
-                        : 'Ingresa con tu correo y contraseña',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
-                  ),
-                  const SizedBox(height: 24),
-                  if (_esRegistro) ...[
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment<bool>(
-                          value: false,
-                          label: Text('Estudiante'),
-                          icon: Icon(Icons.school_outlined),
-                        ),
-                        ButtonSegment<bool>(
-                          value: true,
-                          label: Text('Empresa'),
-                          icon: Icon(Icons.business_outlined),
-                        ),
-                      ],
-                      selected: {_esEmpresa},
-                      onSelectionChanged: (s) =>
-                          setState(() => _esEmpresa = s.first),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 8),
+                    Text(
+                      _esRegistro ? 'Crear cuenta' : 'Iniciar sesión',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
-                    const SizedBox(height: 20),
-                    if (_esEmpresa) ...[
-                      TextFormField(
-                        controller: _empresaCtrl,
-                        textInputAction: TextInputAction.next,
-                        textCapitalization: TextCapitalization.words,
-                        validator: (v) => (v == null || v.trim().length < 2)
-                            ? 'Ingresa el nombre de la empresa'
-                            : null,
-                        decoration: const InputDecoration(
-                          labelText: 'Nombre de la empresa',
-                          prefixIcon: Icon(Icons.business_outlined),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _tipoEmpresaCtrl,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Tipo de empresa (opcional)',
-                          prefixIcon: Icon(Icons.category_outlined),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _telefonoCtrl,
-                        keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Teléfono (opcional)',
-                          prefixIcon: Icon(Icons.phone_outlined),
-                        ),
-                      ),
-                    ] else ...[
-                      TextFormField(
-                        controller: _nombreCtrl,
-                        textInputAction: TextInputAction.next,
-                        textCapitalization: TextCapitalization.words,
-                        validator: (v) => (v == null || v.trim().length < 2)
-                            ? 'Ingresa tu nombre'
-                            : null,
-                        decoration: const InputDecoration(
-                          labelText: 'Nombre',
-                          prefixIcon: Icon(Icons.person_outline),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _apellidoCtrl,
-                        textInputAction: TextInputAction.next,
-                        textCapitalization: TextCapitalization.words,
-                        validator: (v) => (v == null || v.trim().length < 2)
-                            ? 'Ingresa tu apellido'
-                            : null,
-                        decoration: const InputDecoration(
-                          labelText: 'Apellido',
-                          prefixIcon: Icon(Icons.person_outline),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _fechaCtrl,
-                        readOnly: true,
-                        onTap: _elegirFecha,
-                        validator: (v) => (v == null || v.isEmpty)
-                            ? 'Selecciona tu fecha de nacimiento'
-                            : null,
-                        decoration: const InputDecoration(
-                          labelText: 'Fecha de nacimiento',
-                          prefixIcon: Icon(Icons.cake_outlined),
-                          suffixIcon: Icon(Icons.calendar_today_outlined),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                  ],
-                  TextFormField(
-                    controller: _emailCtrl,
-                    focusNode: _emailFocus,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.email],
-                    validator: _validarCorreo,
-                    onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
-                    decoration: InputDecoration(
-                      labelText: (_esRegistro && _esEmpresa)
-                          ? 'Correo de la empresa'
-                          : 'Correo universitario',
-                      prefixIcon: const Icon(Icons.email_outlined),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _passwordCtrl,
-                    focusNode: _passwordFocus,
-                    obscureText: _obscurePassword,
-                    textInputAction: _esRegistro
-                        ? TextInputAction.next
-                        : TextInputAction.done,
-                    autofillHints: _esRegistro
-                        ? const [AutofillHints.newPassword]
-                        : const [AutofillHints.password],
-                    validator: _esRegistro
-                        ? _validarPasswordRegistro
-                        : (v) => (v == null || v.isEmpty)
-                            ? 'Ingresa tu contraseña'
-                            : null,
-                    onFieldSubmitted: (_) {
-                      if (_esRegistro) {
-                        _confirmFocus.requestFocus();
-                      } else {
-                        _submit();
-                      }
-                    },
-                    decoration: InputDecoration(
-                      labelText: 'Contraseña',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                        ),
-                        onPressed: () => setState(
-                            () => _obscurePassword = !_obscurePassword),
-                      ),
-                    ),
-                  ),
-                  if (_esRegistro) ...[
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _confirmCtrl,
-                      focusNode: _confirmFocus,
-                      obscureText: _obscureConfirm,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.newPassword],
-                      validator: (v) {
-                        if (v == null || v.isEmpty) {
-                          return 'Confirma tu contraseña';
-                        }
-                        if (v != _passwordCtrl.text) {
-                          return 'Las contraseñas no coinciden';
-                        }
-                        return null;
-                      },
-                      onFieldSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        labelText: 'Confirmar contraseña',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscureConfirm
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
+                    const SizedBox(height: 8),
+                    Text(
+                      _esRegistro
+                          ? (_esEmpresa
+                              ? 'Regístrate como empresa'
+                              : 'Regístrate con tu correo $_dominio')
+                          : 'Ingresa con tu correo y contraseña',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: cs.onSurfaceVariant,
                           ),
-                          onPressed: () => setState(
-                              () => _obscureConfirm = !_obscureConfirm),
-                        ),
-                      ),
                     ),
                     const SizedBox(height: 24),
-                  ] else
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: isLoading ? null : _forgotPassword,
-                        child: const Text('¿Olvidaste tu contraseña?'),
-                      ),
-                    ),
-                  ElevatedButton(
-                    onPressed: isLoading ? null : _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _unimetBlue,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size.fromHeight(52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: isLoading
-                        ? const SizedBox(
-                            height: 22,
-                            width: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(
-                            _esRegistro ? 'Registrarme' : 'Entrar',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
+                    if (_esRegistro) ...[
+                      SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment<bool>(
+                            value: false,
+                            label: Text('Estudiante'),
+                            icon: Icon(Icons.school_outlined),
                           ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(_esRegistro
-                          ? '¿Ya tienes cuenta?'
-                          : '¿No tienes cuenta?'),
-                      TextButton(
-                        onPressed:
-                            isLoading ? null : () => _cambiarModo(!_esRegistro),
-                        child:
-                            Text(_esRegistro ? 'Inicia sesión' : 'Regístrate'),
+                          ButtonSegment<bool>(
+                            value: true,
+                            label: Text('Empresa'),
+                            icon: Icon(Icons.business_outlined),
+                          ),
+                        ],
+                        selected: {_esEmpresa},
+                        onSelectionChanged: (s) =>
+                            setState(() => _esEmpresa = s.first),
                       ),
+                      const SizedBox(height: 20),
+                      if (_esEmpresa) ...[
+                        TextFormField(
+                          controller: _empresaCtrl,
+                          textInputAction: TextInputAction.next,
+                          textCapitalization: TextCapitalization.words,
+                          validator: (v) => (v == null || v.trim().length < 2)
+                              ? 'Ingresa el nombre de la empresa'
+                              : null,
+                          decoration: const InputDecoration(
+                            labelText: 'Nombre de la empresa',
+                            prefixIcon: Icon(Icons.business_outlined),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _tipoEmpresaCtrl,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Tipo de empresa (opcional)',
+                            prefixIcon: Icon(Icons.category_outlined),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _telefonoCtrl,
+                          keyboardType: TextInputType.phone,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Teléfono (opcional)',
+                            prefixIcon: Icon(Icons.phone_outlined),
+                          ),
+                        ),
+                      ] else ...[
+                        TextFormField(
+                          controller: _nombreCtrl,
+                          textInputAction: TextInputAction.next,
+                          textCapitalization: TextCapitalization.words,
+                          validator: (v) => (v == null || v.trim().length < 2)
+                              ? 'Ingresa tu nombre'
+                              : null,
+                          decoration: const InputDecoration(
+                            labelText: 'Nombre',
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _apellidoCtrl,
+                          textInputAction: TextInputAction.next,
+                          textCapitalization: TextCapitalization.words,
+                          validator: (v) => (v == null || v.trim().length < 2)
+                              ? 'Ingresa tu apellido'
+                              : null,
+                          decoration: const InputDecoration(
+                            labelText: 'Apellido',
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _fechaCtrl,
+                          readOnly: true,
+                          onTap: _elegirFecha,
+                          validator: (v) => (v == null || v.isEmpty)
+                              ? 'Selecciona tu fecha de nacimiento'
+                              : null,
+                          decoration: const InputDecoration(
+                            labelText: 'Fecha de nacimiento',
+                            prefixIcon: Icon(Icons.cake_outlined),
+                            suffixIcon: Icon(Icons.calendar_today_outlined),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
                     ],
-                  ),
-                ],
+                    TextFormField(
+                      controller: _emailCtrl,
+                      focusNode: _emailFocus,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.email],
+                      validator: _validarCorreo,
+                      onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
+                      decoration: InputDecoration(
+                        labelText: (_esRegistro && _esEmpresa)
+                            ? 'Correo de la empresa'
+                            : 'Correo universitario',
+                        prefixIcon: const Icon(Icons.email_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    PasswordField(
+                      controller: _passwordCtrl,
+                      label: 'Contraseña',
+                      focusNode: _passwordFocus,
+                      validator: _esRegistro
+                          ? _validarPasswordRegistro
+                          : (v) => (v == null || v.isEmpty)
+                              ? 'Ingresa tu contraseña'
+                              : null,
+                      textInputAction: _esRegistro
+                          ? TextInputAction.next
+                          : TextInputAction.done,
+                      autofillHints: null,
+                      onFieldSubmitted: (_) {
+                        if (_esRegistro) {
+                          _confirmFocus.requestFocus();
+                        } else {
+                          _submit();
+                        }
+                      },
+                      errorText: _passwordError,
+                    ),
+                    if (_esRegistro) ...[
+                                          const SizedBox(height: 16),
+                                          PasswordField(
+                                            controller: _confirmCtrl,
+                                            label: 'Confirmar contraseña',
+                                            focusNode: _confirmFocus,
+                                            validator: (v) {
+                                              if (v == null || v.isEmpty) {
+                                                return 'Confirma tu contraseña';
+                                              }
+                                              if (v != _passwordCtrl.text) {
+                                                return 'Las contraseñas no coinciden';
+                                              }
+                                              return null;
+                                            },
+                                            textInputAction: TextInputAction.done,
+                                            autofillHints: null,
+                                            onFieldSubmitted: (_) => _submit(),
+                                            errorText: _confirmPasswordError,
+                                          ),
+                                          const SizedBox(height: 24),
+                                        ] else
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: isLoading ? null : _forgotPassword,
+                          child: const Text('¿Olvidaste tu contraseña?'),
+                        ),
+                      ),
+                    ElevatedButton(
+                      onPressed: isLoading ? null : _submit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _unimetBlue,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: isLoading
+                          ? const SizedBox(
+                              height: 22,
+                              width: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              _esRegistro ? 'Registrarme' : 'Entrar',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(_esRegistro
+                            ? '¿Ya tienes cuenta?'
+                            : '¿No tienes cuenta?'),
+                        TextButton(
+                          onPressed: isLoading
+                              ? null
+                              : () => _cambiarModo(!_esRegistro),
+                          child: Text(
+                              _esRegistro ? 'Inicia sesión' : 'Regístrate'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ),
-    );
+        ));
   }
 }

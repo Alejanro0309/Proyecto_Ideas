@@ -24,6 +24,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
+  String? _passwordError;
+  String? _confirmPasswordError;
 
   @override
   void dispose() {
@@ -77,10 +79,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       );
       context.go(AppRoutes.login);
     } else if (formState.status == AuthStatus.error) {
-      AppSnack.error(
-        context,
-        formState.errorMessage ?? 'Error al registrarte',
-      );
+      // Mostrar el error como texto fijo debajo del campo, sin Snack ni
+      // limpiar el contenido del campo.
+      _passwordError = formState.errorMessage ?? 'Error al registrarse';
+      _confirmPasswordError = _passwordError;
     }
   }
 
