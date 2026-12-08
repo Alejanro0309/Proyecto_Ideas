@@ -2,7 +2,7 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'Unimet App';
+  static const String appName = 'Rumbo';
   static const String universityDomain = 'correo.unimet.edu.ve';
   static const String emailSuffix = '@$universityDomain';
 
@@ -12,4 +12,3 @@ class AppConstants {
   static const String noConnection =
       'Sin conexión a internet. Revisa tu red e intenta de nuevo.';
 }
-

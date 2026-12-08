@@ -7,6 +7,8 @@ import '../../../config/router/app_router.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/providers.dart';
 import '../../../utils/validators.dart';
+import '../../auth/widgets/password_field.dart';
+import '../../widgets/app_snack.dart';
 
 /// Pantalla de registro.
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -22,8 +24,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
-  bool _obscurePassword = true;
-  bool _obscureConfirm = true;
+  String? _passwordError;
+  String? _confirmPasswordError;
 
   @override
   void dispose() {
@@ -41,7 +43,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     await ref.read(authControllerProvider.notifier).signUp(
           email: _emailCtrl.text.trim(),
           password: _passwordCtrl.text,
-          fullName: _nameCtrl.text.trim(),
+          nombre: _nameCtrl.text.trim(),
         );
 
     final formState = ref.read(authControllerProvider);
@@ -54,43 +56,33 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         final profile = await ref.read(studentProfileProvider.future);
         if (!mounted) return;
 
-        // LÓGICA: Si la verificación del carnet está en true -> Pantalla Principal
+        // LÓGICA: Si `verificado` está en true en Supabase -> pantalla principal
+        // y no se vuelve a pedir el carnet.
         if (profile?.isCarnetVerified == true) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('¡Bienvenido! Carnet verificado exitosamente.'),
-            ),
-          );
-          context.go(AppRoutes.home);
+          AppSnack.exito(context, '¡Bienvenido! Carnet verificado exitosamente.');
+          context.go(AppRoutes.panel);
           return;
         } else {
           // Si no está verificado aún, llevar a la verificación de carnet
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Cuenta creada. Por favor verifica tu carnet para continuar.',
-              ),
-            ),
+          AppSnack.exito(
+            context,
+            'Cuenta creada. Por favor verifica tu carnet para continuar.',
           );
           context.go(AppRoutes.scanner);
           return;
         }
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Cuenta creada. Revisa tu correo para confirmar tu cuenta.',
-          ),
-        ),
+      AppSnack.exito(
+        context,
+        'Cuenta creada. Revisa tu correo para confirmar tu cuenta.',
       );
       context.go(AppRoutes.login);
     } else if (formState.status == AuthStatus.error) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(formState.errorMessage ?? 'Error al registrarte'),
-        ),
-      );
+      // Mostrar el error como texto fijo debajo del campo, sin Snack ni
+      // limpiar el contenido del campo.
+      _passwordError = formState.errorMessage ?? 'Error al registrarse';
+      _confirmPasswordError = _passwordError;
     }
   }
 
@@ -159,48 +151,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 16),
 
                 // ─── Password ───────────────────────────────────
-                TextFormField(
+                // UN SOLO campo de contraseña para login y registro.
+                PasswordField(
                   controller: _passwordCtrl,
-                  obscureText: _obscurePassword,
+                  label: 'Contraseña',
                   textInputAction: TextInputAction.next,
                   validator: Validators.password,
-                  decoration: InputDecoration(
-                    labelText: 'Contraseña',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                      onPressed: () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
-                    ),
-                  ),
                 ),
                 const SizedBox(height: 16),
 
                 // ─── Confirmar password ─────────────────────────
-                TextFormField(
+                PasswordField(
                   controller: _confirmCtrl,
-                  obscureText: _obscureConfirm,
+                  label: 'Confirmar contraseña',
                   textInputAction: TextInputAction.done,
                   validator: (v) =>
                       Validators.confirmPassword(v, _passwordCtrl.text),
                   onFieldSubmitted: (_) => _submit(),
-                  decoration: InputDecoration(
-                    labelText: 'Confirmar contraseña',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscureConfirm
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                      onPressed: () =>
-                          setState(() => _obscureConfirm = !_obscureConfirm),
-                    ),
-                  ),
                 ),
                 const SizedBox(height: 32),
 
@@ -253,4 +220,3 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
   }
 }
-
