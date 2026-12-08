@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 const List<(String, String)> kEmpresasCarrusel = <(String, String)>[
   ('Bone Appétit', 'assets/images/bone_appetit.png'),
   ('Universidad Metropolitana', 'assets/images/unimet.png'),
+  ('Legadoteca', 'assets/images/legadoteca.png'),
 ];
 
 /// Proporción del logo de Bone Appétit (1265x722).
@@ -31,10 +32,26 @@ const int kDuracionCarruselSegundos = 100;
 /// `BlendMode.srcIn`, conserva el dibujo interno del logo en vez de pintar de
 /// un solo tono todo lo opaco.
 const List<double> kFiltroGrisCarrusel = <double>[
-  0.299, 0.587, 0.114, 0.0, 0.0,
-  0.299, 0.587, 0.114, 0.0, 0.0,
-  0.299, 0.587, 0.114, 0.0, 0.0,
-  0.0, 0.0, 0.0, 0.75, 0.0,
+  0.299,
+  0.587,
+  0.114,
+  0.0,
+  0.0,
+  0.299,
+  0.587,
+  0.114,
+  0.0,
+  0.0,
+  0.299,
+  0.587,
+  0.114,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.75,
+  0.0,
 ];
 
 /// Carrusel de dos filas en direcciones opuestas para la landing.
@@ -91,7 +108,8 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
     final fila2 = kEmpresasCarrusel.length > 1
         ? <(String, String)>[
             ...kEmpresasCarrusel.sublist((kEmpresasCarrusel.length / 2).ceil()),
-            ...kEmpresasCarrusel.sublist(0, (kEmpresasCarrusel.length / 2).ceil()),
+            ...kEmpresasCarrusel.sublist(
+                0, (kEmpresasCarrusel.length / 2).ceil()),
           ]
         : kEmpresasCarrusel;
     final mover = kAnimarCarrusel && !MediaQuery.disableAnimationsOf(context);
@@ -122,8 +140,7 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
                 double desfase,
               ) {
                 final anchoConjunto = paso * logos.length;
-                final repeticiones =
-                    (ancho / anchoConjunto).ceil() + 2;
+                final repeticiones = (ancho / anchoConjunto).ceil() + 2;
                 final contenido = Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -145,8 +162,11 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
                                 fit: BoxFit.contain,
                                 cacheWidth: esEscritorio ? 300 : 220,
                                 semanticLabel: logo.$1,
-                                errorBuilder: (_, __, ___) =>
-                                    const SizedBox.shrink(),
+                                errorBuilder: (_, error, __) {
+                                  debugPrint(
+                                      'Logo no cargó: ${logo.$2} -> $error');
+                                  return const SizedBox.shrink();
+                                },
                               ),
                             ),
                           ),
@@ -177,8 +197,7 @@ class _EmpresasCarruselState extends State<EmpresasCarrusel>
                           builder: (context, child) {
                             var dx = 0.0;
                             if (mover) {
-                              final recorrido =
-                                  _controller.value *
+                              final recorrido = _controller.value *
                                   kDuracionCarruselSegundos *
                                   kVelocidadCarrusel;
                               final d = recorrido % anchoConjunto;

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html>
+
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
@@ -7,10 +8,10 @@
   <meta name="description" content="App para estudiantes de la Universidad Metropolitana (Unimet).">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Unimet App">
+  <meta name="apple-mobile-web-app-title" conent="RUMBO">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
-  <link rel="icon" type="image/png" href="favicon.png"/>
-  <title>Unimet App</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <title>Rumbo</title>
   <link rel="manifest" href="manifest.json">
 
   <!--
@@ -28,13 +29,13 @@
       if (_tessWorker) return Promise.resolve(_tessWorker);
       if (_tessInit) return _tessInit;
 
-      _tessInit = Tesseract.createWorker(['spa', 'eng']).then(function(w) {
+      _tessInit = Tesseract.createWorker(['spa', 'eng']).then(function (w) {
         _tessWorker = w;
         _tessInit = null;
         return w;
-      }).catch(function(e) {
+      }).catch(function (e) {
         // Fallback: solo español
-        return Tesseract.createWorker('spa').then(function(w) {
+        return Tesseract.createWorker('spa').then(function (w) {
           _tessWorker = w;
           _tessInit = null;
           return w;
@@ -50,11 +51,11 @@
      * @returns {Promise<string>} Texto reconocido.
      */
     function recognizeCarnetText(imageSource) {
-      return _getWorker().then(function(worker) {
+      return _getWorker().then(function (worker) {
         return worker.recognize(imageSource);
-      }).then(function(ret) {
+      }).then(function (ret) {
         return (ret && ret.data && ret.data.text) ? ret.data.text : '';
-      }).catch(function(err) {
+      }).catch(function (err) {
         // Si el worker falla, resetear y lanzar el error para que Dart lo reciba
         _tessWorker = null;
         return Promise.reject('OCR error: ' + err);
@@ -62,7 +63,9 @@
     }
   </script>
 </head>
+
 <body>
   <script src="flutter_bootstrap.js" async></script>
 </body>
+
 </html>
