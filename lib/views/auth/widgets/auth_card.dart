@@ -255,7 +255,6 @@ class _AuthCardState extends ConsumerState<AuthCard> {
                     RumboLogo(
                       pill: true,
                       height: 42,
-                      universidad: widget.isRegisterMode,
                     ),
                   ],
                 ],

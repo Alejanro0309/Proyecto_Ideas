@@ -30,16 +30,20 @@ import 'package:flutter/services.dart';
 ///   valida al enviar (`Validators.password`).
 class PasswordField extends StatefulWidget {
   const PasswordField({
-    super.key,
-    required this.controller,
-    required this.label,
-    this.focusNode,
-    this.validator,
-    this.textInputAction,
-    this.onFieldSubmitted,
-    this.autofillHints,
-    this.helperText = 'Mínimo 8 caracteres',
-  });
+      super.key,
+      required this.controller,
+      required this.label,
+      this.focusNode,
+      this.validator,
+      this.textInputAction,
+      this.onFieldSubmitted,
+      this.autofillHints,
+      this.helperText = 'Mínimo 8 caracteres',
+      this.errorText,
+    });
+
+  @override
+  State<PasswordField> createState() => _PasswordFieldState();
 
   final TextEditingController controller;
   final String label;
@@ -58,14 +62,14 @@ class PasswordField extends StatefulWidget {
   /// bloqueaba al estar enfocado y con el ojo alternado).
   final String? helperText;
 
-  @override
-  State<PasswordField> createState() => _PasswordFieldState();
+    /// Mensaje de error fijo en rojo, en la línea reservada debajo del campo.
+    final String? errorText;
 }
 
 class _PasswordFieldState extends State<PasswordField> {
   late final FocusNode _focusNode;
   late final bool _focusNodePropio;
-  bool _obscure = true;
+  bool _showPreview = false;
 
   /// Reintento de enfoque: el motor puede reconstruir la entrada después del
   /// primer frame.
@@ -118,8 +122,8 @@ class _PasswordFieldState extends State<PasswordField> {
       );
     }
 
-    // 2) Cambiar el estado.
-    setState(() => _obscure = !_obscure);
+    // 2) Cambiar estado de la vista previa.
+    setState(() => _showPreview = !_showPreview);
     if (!teniaFoco) return;
 
     // 3) Devolver el foco y el cursor. Solo si el texto sigue igual: si el
@@ -141,38 +145,67 @@ class _PasswordFieldState extends State<PasswordField> {
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
-      controller: widget.controller,
-      focusNode: _focusNode,
-      obscureText: _obscure,
-      enableSuggestions: false,
-      autocorrect: false,
-      enableIMEPersonalizedLearning: false,
-      keyboardType: TextInputType.visiblePassword,
-      textInputAction: widget.textInputAction,
-      autofillHints: widget.autofillHints,
-      validator: widget.validator,
-      onFieldSubmitted: widget.onFieldSubmitted,
-      decoration: InputDecoration(
-        labelText: widget.label,
-        // El helper ocupa el espacio del error: la altura no cambia nunca.
-        helperText: widget.helperText,
-        prefixIcon: const Icon(Icons.lock_outline),
-        suffixIcon: Semantics(
-          label: _obscure ? 'Mostrar contraseña' : 'Ocultar contraseña',
-          button: true,
-          child: ExcludeFocus(
-            child: IconButton(
-              icon: Icon(
-                _obscure
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextFormField(
+          controller: widget.controller,
+          focusNode: _focusNode,
+          obscureText: true,
+          enableSuggestions: false,
+          autocorrect: false,
+          enableIMEPersonalizedLearning: false,
+          keyboardType: TextInputType.visiblePassword,
+          textInputAction: widget.textInputAction,
+          autofillHints: null,
+          validator: widget.validator,
+          onFieldSubmitted: widget.onFieldSubmitted,
+          decoration: InputDecoration(
+            labelText: widget.label,
+            prefixIcon: const Icon(Icons.lock_outline),
+            suffixIcon: Semantics(
+              label: _showPreview ? 'Ocultar contraseña' : 'Mostrar contraseña',
+              button: true,
+              child: ExcludeFocus(
+                child: IconButton(
+                  icon: Icon(
+                    _showPreview
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                  onPressed: _alternar,
+                ),
               ),
-              onPressed: _alternar,
             ),
           ),
         ),
-      ),
+        if (_showPreview)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4.0),
+            child: Text(
+              widget.controller.text.isNotEmpty
+                  ? widget.controller.text
+                  : 'Solo tu puedes ver esto',
+              style: TextStyle(color: Colors.grey[600], fontSize: 12),
+            ),
+          ),
+        // Línea reservada para el mensaje de error o el texto de ayuda.
+        SizedBox(
+          height: 24,
+          child: widget.errorText != null
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4.0),
+                  child: Text(
+                    widget.errorText!,
+                    style: const TextStyle(color: Colors.red, fontSize: 12),
+                  ),
+                )
+              : Text(
+                  widget.helperText ?? '',
+                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                ),
+        ),
+      ],
     );
   }
 }

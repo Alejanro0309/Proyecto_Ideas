@@ -4,7 +4,6 @@
 /// vencidos (hallazgo 3 de `00_sistema_de_diseno.md`).
 library;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../controllers/providers.dart';
@@ -314,18 +313,14 @@ int _porcentajePerfil(StudentProfile profile) {
 
 /// Notificaciones del estudiante.
 ///
-/// NO hay datos de ejemplo en producción: los datos escritos a mano
-/// (`kNotificaciones`) son solo para modo debug, para poder desarrollar la
-/// pantalla. En producción el provider devuelve vacío hasta que exista el
-/// sistema real de notificaciones (TODO(backend): pendiente del SQL).
+/// No existe todavía una tabla ni un sistema de notificaciones en la app: la
+/// lista escrita a mano (`kNotificaciones`) no se muestra en ningún entorno,
+/// así que debug y release ven exactamente lo mismo (estado vacío hasta que
+/// exista el sistema real; TODO(backend)).
 final notificacionesProvider = FutureProvider.autoDispose<List<Notificacion>>((ref) async {
   ref.watch(authUserIdProvider); // Se reconstruye al cambiar de cuenta.
   if (desactivarNotificaciones) {
     PerfLog.note('notificaciones DESACTIVADAS por bandera');
-    return const [];
-  }
-  if (kDebugMode) {
-    return kNotificaciones;
   }
   return const [];
 });
